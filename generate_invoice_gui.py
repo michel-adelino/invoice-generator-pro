@@ -1,9 +1,9 @@
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                             QHBoxLayout, QLabel, QLineEdit, QPushButton, 
                             QTableWidget, QTableWidgetItem, QMessageBox, 
-                            QFrame, QGroupBox, QHeaderView)
-from PyQt6.QtGui import QPixmap, QFont
-from PyQt6.QtCore import Qt
+                            QFrame, QGroupBox, QGridLayout)
+from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator
+from PyQt6.QtCore import Qt, QRegularExpression
 import sys
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -11,76 +11,217 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
 
+class DateInput(QLineEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlaceholderText("DD/MM/AAAA")
+        self.setToolTip("Ingrese la fecha en formato DD/MM/AAAA")
+        self.textChanged.connect(self.format_date)
+        self.setMaxLength(10)
+        
+    def format_date(self, text):
+        # Remover caracteres no numéricos
+        numbers = ''.join(filter(str.isdigit, text))
+        
+        if len(numbers) > 0:
+            # Formatear la fecha según la cantidad de dígitos
+            formatted = ""
+            if len(numbers) <= 2:
+                formatted = numbers
+            elif len(numbers) <= 4:
+                formatted = f"{numbers[:2]}/{numbers[2:]}"
+            else:
+                formatted = f"{numbers[:2]}/{numbers[2:4]}/{numbers[4:8]}"
+            
+            # Actualizar el texto sin triggear el evento textChanged
+            self.blockSignals(True)
+            self.setText(formatted)
+            self.blockSignals(False)
+            
+            # Validar y cambiar el color de fondo
+            if len(numbers) == 8:
+                if self.validate_date(formatted):
+                    self.setStyleSheet("background-color: #FFFFFF;")
+                else:
+                    self.setStyleSheet("background-color: #FFE0E0;")
+            else:
+                self.setStyleSheet("background-color: #FFE0E0;")
+        else:
+            self.setStyleSheet("background-color: #FFE0E0;")
+    
+    def validate_date(self, text):
+        try:
+            if len(text) != 10:  # Formato DD/MM/AAAA
+                return False
+                
+            day = int(text[:2])
+            month = int(text[3:5])
+            year = int(text[6:])
+            
+            # Validación básica
+            if not (1 <= month <= 12 and 1 <= day <= 31 and 1900 <= year <= 2100):
+                return False
+            
+            # Validación de días según el mes
+            days_in_month = {
+                1: 31, 2: 29 if year % 4 == 0 else 28,
+                3: 31, 4: 30, 5: 31, 6: 30,
+                7: 31, 8: 31, 9: 30, 10: 31,
+                11: 30, 12: 31
+            }
+            
+            if day > days_in_month[month]:
+                return False
+                
+            return True
+        except ValueError:
+            return False
+    
+    def text(self):
+        # Devolver el texto solo si es una fecha válida
+        current_text = super().text()
+        if self.validate_date(current_text):
+            return current_text
+        return ""
+
+class EmailInput(QLineEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlaceholderText("ejemplo@dominio.com")
+        # Expresión regular para validar email
+        email_regex = QRegularExpression(
+            r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        )
+        self.validator = QRegularExpressionValidator(email_regex)
+        self.setValidator(self.validator)
+        self.textChanged.connect(self.validate_email)
+        self.setToolTip("Ingrese un email válido")
+        
+    def validate_email(self, text):
+        if text:
+            state = self.validator.validate(text, 0)[0]
+            if state == QRegularExpressionValidator.State.Acceptable:
+                self.setStyleSheet("background-color: #FFFFFF;")
+            else:
+                self.setStyleSheet("background-color: #FFE0E0;")
+        else:
+            self.setStyleSheet("background-color: #FFE0E0;")
+
+class PhoneInput(QLineEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlaceholderText("1234567890")
+        self.setToolTip("Ingrese un número de teléfono válido (mínimo 10 dígitos)")
+        self.textChanged.connect(self.format_phone)
+        self.setMaxLength(15)  # Limitar la longitud máxima
+        
+    def format_phone(self, text):
+        # Remover todo excepto dígitos
+        numbers = ''.join(filter(str.isdigit, text))
+        
+        if len(numbers) > 0:
+            # Formatear el número según la cantidad de dígitos
+            formatted = ""
+            if len(numbers) <= 3:
+                formatted = numbers
+            elif len(numbers) <= 6:
+                formatted = f"{numbers[:3]}-{numbers[3:]}"
+            elif len(numbers) <= 10:
+                formatted = f"{numbers[:3]}-{numbers[3:6]}-{numbers[6:]}"
+            else:
+                formatted = f"{numbers[:3]}-{numbers[3:6]}-{numbers[6:10]}"
+            
+            # Actualizar el texto sin triggear el evento textChanged
+            self.blockSignals(True)
+            self.setText(formatted)
+            self.blockSignals(False)
+            
+            # Validar y cambiar el color de fondo
+            if len(numbers) >= 10:
+                self.setStyleSheet("background-color: #FFFFFF;")
+            else:
+                self.setStyleSheet("background-color: #FFE0E0;")
+        else:
+            self.setStyleSheet("background-color: #FFE0E0;")
+    
+    def text(self):
+        # Sobrescribir el método text() para devolver solo los números
+        return ''.join(filter(str.isdigit, super().text()))
+
 class PresupuestoApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("MB Mecánica General - Generador de Presupuestos")
+        # Set fixed window size
+        self.setFixedSize(1024, 768)  # Standard resolution that works well for forms
         self.setStyleSheet("""
             QMainWindow {
                 background-color: #000000;
             }
             QLabel {
-                color: #FFFFFF;
-                font-size: 14px;
-                min-width: 100px;
+                color: white;
+                font-size: 12px;
             }
             QGroupBox {
-                color: #FFFFFF;
-                border: 2px solid #FF0000;
-                margin-top: 30px;
-                padding: 30px;
-                font-size: 14px;
+                color: white;
+                border: 1px solid #FF0000;
+                margin-top: 2ex;
+                padding-top: 15px;
+                padding: 20px;
             }
             QGroupBox::title {
                 color: #FF0000;
                 subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 5px 0 5px;
-                font-size: 16px;
+                subcontrol-position: top left;
+                padding: 0 5px;
+                margin-top: 10px;
+                font-size: 13px;
                 font-weight: bold;
             }
             QPushButton {
                 background-color: #FF0000;
-                color: #FFFFFF;
-                padding: 10px;
+                color: white;
+                padding: 8px 15px;
                 border: none;
-                border-radius: 5px;
-                min-height: 40px;
-                font-size: 14px;
+                border-radius: 3px;
+                font-size: 12px;
+                font-weight: bold;
             }
             QPushButton:hover {
                 background-color: #CC0000;
             }
             QLineEdit {
-                padding: 12px;
-                border: 2px solid #FF0000;
-                border-radius: 5px;
+                padding: 8px;
+                border: 1px solid #FF0000;
+                border-radius: 3px;
                 background-color: #FFFFFF;
                 color: #000000;
-                min-height: 35px;
-                font-size: 14px;
-                margin: 5px;
+                font-size: 12px;
+                min-width: 200px;
             }
             QTableWidget {
                 background-color: #FFFFFF;
-                border: 2px solid #FF0000;
-                gridline-color: #FF0000;
+                border: 1px solid #FF0000;
+                margin-top: 10px;
+                gridline-color: #CCCCCC;
+            }
+            QTableWidget::item {
+                padding: 8px;
                 color: #000000;
-                font-size: 14px;
+                border-bottom: 1px solid #CCCCCC;
             }
             QHeaderView::section {
                 background-color: #FF0000;
-                color: #FFFFFF;
-                padding: 10px;
-                border: none;
-                font-size: 14px;
-                font-weight: bold;
-                min-height: 35px;
-            }
-            QTableWidget::item {
-                color: #000000;
+                color: white;
                 padding: 8px;
-                min-height: 35px;
+                border: none;
+                font-size: 12px;
+                font-weight: bold;
+                text-align: center;
+            }
+            QTableWidget QTableCornerButton::section {
+                background-color: #FF0000;
+                border: none;
             }
         """)
         
@@ -91,8 +232,8 @@ class PresupuestoApp(QMainWindow):
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         main_layout = QVBoxLayout(central_widget)
-        main_layout.setSpacing(30)
-        main_layout.setContentsMargins(20, 20, 20, 20)
+        main_layout.setSpacing(15)
+        main_layout.setContentsMargins(30, 20, 30, 20)
         
         # Logo
         logo_frame = QFrame()
@@ -100,12 +241,12 @@ class PresupuestoApp(QMainWindow):
         logo_label = QLabel()
         try:
             pixmap = QPixmap("logo_gui.png")
-            scaled_pixmap = pixmap.scaled(250, 100, 
+            scaled_pixmap = pixmap.scaled(150, 75,  # Smaller fixed size for logo
                                         Qt.AspectRatioMode.KeepAspectRatio, 
                                         Qt.TransformationMode.SmoothTransformation)
             logo_label.setPixmap(scaled_pixmap)
             logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            logo_layout.setContentsMargins(0, 10, 0, 20)
+            logo_layout.setContentsMargins(0, 5, 0, 15)
         except Exception as e:
             print(f"Error cargando el logo: {e}")
             logo_label.setText("MB Mecánica General")
@@ -115,29 +256,56 @@ class PresupuestoApp(QMainWindow):
         logo_layout.addWidget(logo_label)
         main_layout.addWidget(logo_frame)
 
+        # Form container
+        form_container = QWidget()
+        form_layout = QHBoxLayout(form_container)
+        form_layout.setSpacing(20)
+        
+        # Left column
+        left_column = QVBoxLayout()
+        
         # Datos de la empresa
         empresa_group = QGroupBox("Datos de la Empresa")
         empresa_layout = QVBoxLayout()
-        empresa_layout.setSpacing(15)
-        empresa_layout.setContentsMargins(20, 30, 20, 20)
+        empresa_layout.setSpacing(10)
         
-        self.fecha_input = self.create_input_field("Fecha:")
-        self.email_input = self.create_input_field("Email:")
-        self.contacto_input = self.create_input_field("Contacto:")
+        # Crear campos especializados
+        fecha_layout = QHBoxLayout()
+        fecha_label = QLabel("Fecha:")
+        fecha_label.setMinimumWidth(100)
+        self.fecha_input = DateInput()
+        fecha_layout.addWidget(fecha_label)
+        fecha_layout.addWidget(self.fecha_input)
+        
+        email_layout = QHBoxLayout()
+        email_label = QLabel("Email:")
+        email_label.setMinimumWidth(100)
+        self.email_input = EmailInput()
+        email_layout.addWidget(email_label)
+        email_layout.addWidget(self.email_input)
+        
+        contacto_layout = QHBoxLayout()
+        contacto_label = QLabel("Contacto:")
+        contacto_label.setMinimumWidth(100)
+        self.contacto_input = PhoneInput()
+        contacto_layout.addWidget(contacto_label)
+        contacto_layout.addWidget(self.contacto_input)
+        
         self.direccion_input = self.create_input_field("Dirección:")
         
-        for widget in [self.fecha_input, self.email_input, 
-                      self.contacto_input, self.direccion_input]:
+        for widget in [fecha_layout, email_layout, contacto_layout, self.direccion_input]:
             empresa_layout.addLayout(widget)
         
         empresa_group.setLayout(empresa_layout)
-        main_layout.addWidget(empresa_group)
-
+        left_column.addWidget(empresa_group)
+        
+        # Right column
+        right_column = QVBoxLayout()
+        
         # Datos del presupuesto
         presupuesto_group = QGroupBox("Datos del Presupuesto")
         presupuesto_layout = QVBoxLayout()
-        presupuesto_layout.setSpacing(15)
-        presupuesto_layout.setContentsMargins(20, 30, 20, 20)
+        presupuesto_layout.setSpacing(10)
         
         self.titulo_input = self.create_input_field("Título:")
         self.cliente_input = self.create_input_field("Cliente:")
@@ -147,79 +315,183 @@ class PresupuestoApp(QMainWindow):
             presupuesto_layout.addLayout(widget)
         
         presupuesto_group.setLayout(presupuesto_layout)
-        main_layout.addWidget(presupuesto_group)
+        right_column.addWidget(presupuesto_group)
+        
+        # Add columns to form layout
+        form_layout.addLayout(left_column)
+        form_layout.addLayout(right_column)
+        main_layout.addWidget(form_container)
 
         # Items
         items_group = QGroupBox("Items")
         items_layout = QVBoxLayout()
-        items_layout.setSpacing(20)
-        items_layout.setContentsMargins(20, 30, 20, 20)
+        items_layout.setSpacing(15)
         
-        # Tabla con más espacio
+        # Input container for new items - Moving this ABOVE the table
+        input_container = QWidget()
+        input_layout = QHBoxLayout(input_container)
+        input_layout.setSpacing(15)
+        input_layout.setContentsMargins(0, 0, 0, 10)  # Add bottom margin
+        
+        # Create input fields with labels in vertical layouts
+        nombre_container = QVBoxLayout()
+        nombre_label = QLabel("Nombre:")
+        self.item_nombre = QLineEdit()
+        nombre_container.addWidget(nombre_label)
+        nombre_container.addWidget(self.item_nombre)
+        
+        cantidad_container = QVBoxLayout()
+        cantidad_label = QLabel("Cantidad:")
+        self.item_cantidad = QLineEdit()
+        # Validador para números enteros positivos
+        self.item_cantidad.setValidator(QRegularExpressionValidator(QRegularExpression(r'[1-9][0-9]*')))
+        cantidad_container.addWidget(cantidad_label)
+        cantidad_container.addWidget(self.item_cantidad)
+        
+        costo_container = QVBoxLayout()
+        costo_label = QLabel("Costo Unit.:")
+        self.item_costo = QLineEdit()
+        costo_container.addWidget(costo_label)
+        costo_container.addWidget(self.item_costo)
+        
+        # Style labels - Aumentar tamaño de letra
+        for label in [nombre_label, cantidad_label, costo_label]:
+            label.setStyleSheet("color: white; font-size: 14px; font-weight: bold;")
+        
+        # Configure input fields
+        self.item_nombre.setPlaceholderText("Nombre del item")
+        self.item_cantidad.setPlaceholderText("1")
+        self.item_costo.setPlaceholderText("$0.00")
+        
+        # Set sizes for input fields
+        self.item_nombre.setMinimumWidth(400)
+        self.item_cantidad.setMinimumWidth(120)
+        self.item_costo.setMinimumWidth(120)
+        
+        # Add and Delete buttons container
+        buttons_container = QVBoxLayout()
+        
+        # Add button
+        add_button = QPushButton("Agregar Item")
+        add_button.setMinimumHeight(30)
+        add_button.clicked.connect(self.add_item)
+        
+        # Delete button
+        delete_button = QPushButton("Eliminar Item")
+        delete_button.setMinimumHeight(30)
+        delete_button.clicked.connect(self.delete_item)
+        delete_button.setStyleSheet("""
+            QPushButton {
+                background-color: #FF4444;
+                color: white;
+                padding: 8px 15px;
+                border: none;
+                border-radius: 3px;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #CC0000;
+            }
+        """)
+        
+        buttons_container.addWidget(add_button)
+        buttons_container.addWidget(delete_button)
+        
+        # Add widgets to layout
+        input_layout.addLayout(nombre_container)
+        input_layout.addLayout(cantidad_container)
+        input_layout.addLayout(costo_container)
+        input_layout.addLayout(buttons_container)
+        input_layout.addStretch()
+        
+        items_layout.addWidget(input_container)
+        
+        # Tabla de items
         self.items_table = QTableWidget()
         self.items_table.setColumnCount(4)
         self.items_table.setHorizontalHeaderLabels(["Nombre", "Cantidad", "Costo Unit.", "Total"])
-        self.items_table.verticalHeader().setDefaultSectionSize(30)
-        self.items_table.horizontalHeader().setMinimumSectionSize(100)
+        
+        # Configure table properties
         header = self.items_table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        for i in range(1, 4):
-            header.setSectionResizeMode(i, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(0, header.ResizeMode.Stretch)  # Nombre column stretches
+        header.setSectionResizeMode(1, header.ResizeMode.Fixed)    # Cantidad fixed width
+        header.setSectionResizeMode(2, header.ResizeMode.Fixed)    # Costo Unit. fixed width
+        header.setSectionResizeMode(3, header.ResizeMode.Fixed)    # Total fixed width
+        
+        # Set specific column widths
+        self.items_table.setColumnWidth(1, 120)  # Cantidad
+        self.items_table.setColumnWidth(2, 120)  # Costo Unit.
+        self.items_table.setColumnWidth(3, 120)  # Total
+        
+        self.items_table.verticalHeader().setVisible(False)  # Hide row numbers
+        self.items_table.setMinimumHeight(250)
+        self.items_table.setMaximumHeight(250)
+        self.items_table.setShowGrid(True)
+        self.items_table.setAlternatingRowColors(True)
+        
+        # Set table style
+        self.items_table.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFFFF;
+                border: 1px solid #FF0000;
+                gridline-color: #CCCCCC;
+            }
+            QTableWidget::item {
+                padding: 8px;
+                border-bottom: 1px solid #CCCCCC;
+            }
+            QHeaderView::section {
+                background-color: #FF0000;
+                color: white;
+                padding: 8px;
+                border: none;
+                font-weight: bold;
+            }
+        """)
         
         items_layout.addWidget(self.items_table)
-        
-        # Espacio antes de los campos de entrada
-        items_layout.addSpacing(15)
-        
-        # Campos para nuevo item con más espacio
-        new_item_layout = QHBoxLayout()
-        new_item_layout.setSpacing(10)
-        
-        self.item_nombre = QLineEdit()
-        self.item_cantidad = QLineEdit()
-        self.item_costo = QLineEdit()
-        add_button = QPushButton("Agregar Item")
-        add_button.clicked.connect(self.add_item)
-        
-        self.item_nombre.setPlaceholderText("Nombre")
-        self.item_cantidad.setPlaceholderText("Cantidad")
-        self.item_costo.setPlaceholderText("Costo")
-        
-        for widget in [self.item_nombre, self.item_cantidad, 
-                      self.item_costo, add_button]:
-            new_item_layout.addWidget(widget)
-        
-        items_layout.addLayout(new_item_layout)
         items_group.setLayout(items_layout)
         main_layout.addWidget(items_group)
-
-        # Botón generar PDF con más espacio arriba
-        main_layout.addSpacing(20)
+        
+        # Botón generar PDF
         generate_button = QPushButton("Generar PDF")
+        generate_button.setMinimumHeight(40)
         generate_button.clicked.connect(self.generate_pdf)
-        generate_button.setMinimumHeight(50)
         main_layout.addWidget(generate_button)
-
-        self.setMinimumSize(800, 800)
 
     def create_input_field(self, label_text):
         layout = QHBoxLayout()
-        layout.setContentsMargins(5, 8, 5, 8)
-        layout.setSpacing(15)
+        layout.setSpacing(10)
         label = QLabel(label_text)
-        label.setMinimumWidth(120)
+        label.setMinimumWidth(100)  # Increased label width
         input_field = QLineEdit()
-        input_field.setMinimumHeight(35)
+        input_field.setMinimumHeight(30)  # Set minimum height for input fields
         layout.addWidget(label)
         layout.addWidget(input_field)
         return layout
 
+    def delete_item(self):
+        current_row = self.items_table.currentRow()
+        if current_row >= 0:
+            # Eliminar el item de la lista y de la tabla
+            self.items_list.pop(current_row)
+            self.items_table.removeRow(current_row)
+        else:
+            QMessageBox.warning(self, "Advertencia", 
+                              "Por favor seleccione un item para eliminar")
+
     def add_item(self):
         try:
             nombre = self.item_nombre.text()
-            cantidad = float(self.item_cantidad.text())
+            cantidad = int(self.item_cantidad.text())  # Cambiado a int
             costo = float(self.item_costo.text())
             total = cantidad * costo
+            
+            if not nombre or cantidad <= 0 or costo <= 0:
+                QMessageBox.warning(self, "Advertencia", 
+                                  "Por favor complete todos los campos correctamente")
+                return
             
             item = {
                 'nombre': nombre,
@@ -232,25 +504,49 @@ class PresupuestoApp(QMainWindow):
             
             row = self.items_table.rowCount()
             self.items_table.insertRow(row)
-            self.items_table.setItem(row, 0, QTableWidgetItem(nombre))
-            self.items_table.setItem(row, 1, QTableWidgetItem(f"{cantidad:.2f}"))
-            self.items_table.setItem(row, 2, QTableWidgetItem(f"${costo:,.2f}"))
-            self.items_table.setItem(row, 3, QTableWidgetItem(f"${total:,.2f}"))
             
+            # Create and configure items
+            nombre_item = QTableWidgetItem(nombre)
+            cantidad_item = QTableWidgetItem(f"{cantidad:.2f}")
+            costo_item = QTableWidgetItem(f"${costo:,.2f}")
+            total_item = QTableWidgetItem(f"${total:,.2f}")
+            
+            # Align numbers to the right
+            cantidad_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            costo_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            
+            # Set items in table
+            self.items_table.setItem(row, 0, nombre_item)
+            self.items_table.setItem(row, 1, cantidad_item)
+            self.items_table.setItem(row, 2, costo_item)
+            self.items_table.setItem(row, 3, total_item)
+            
+            # Clear inputs
             self.item_nombre.clear()
             self.item_cantidad.clear()
             self.item_costo.clear()
+            
+            # Focus on nombre field for next item
+            self.item_nombre.setFocus()
+            
+            # Scroll to the new item
+            self.items_table.scrollToItem(nombre_item)
             
         except ValueError:
             QMessageBox.critical(self, "Error", 
                                "Por favor ingrese valores numéricos válidos para cantidad y costo")
 
     def generate_pdf(self):
+        # Validar campos obligatorios antes de generar PDF
+        if not self.validate_required_fields():
+            return
+            
         data = {
-            'fecha': self.fecha_input.itemAt(1).widget().text(),
+            'fecha': self.fecha_input.text(),
             'empresa': "MB Mecánica General",
-            'email': self.email_input.itemAt(1).widget().text(),
-            'nombre_contacto': self.contacto_input.itemAt(1).widget().text(),
+            'email': self.email_input.text(),
+            'nombre_contacto': self.contacto_input.text(),
             'direccion': self.direccion_input.itemAt(1).widget().text(),
             'titulo': self.titulo_input.itemAt(1).widget().text(),
             'cliente': self.cliente_input.itemAt(1).widget().text(),
@@ -265,29 +561,183 @@ class PresupuestoApp(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Error al generar PDF: {str(e)}")
 
+    def validate_required_fields(self):
+        # Validar fecha
+        if not self.fecha_input.validate_date(self.fecha_input.text()):
+            QMessageBox.warning(self, "Error", "Por favor ingrese una fecha válida")
+            self.fecha_input.setFocus()
+            return False
+            
+        # Validar email
+        if not self.email_input.text() or "@" not in self.email_input.text():
+            QMessageBox.warning(self, "Error", "Por favor ingrese un email válido")
+            self.email_input.setFocus()
+            return False
+            
+        # Validar teléfono
+        phone_numbers = ''.join(filter(str.isdigit, self.contacto_input.text()))
+        if len(phone_numbers) < 10:
+            QMessageBox.warning(self, "Error", "Por favor ingrese un número de teléfono válido")
+            self.contacto_input.setFocus()
+            return False
+            
+        return True
+
     def generate_pdf_file(self, data):
         doc = SimpleDocTemplate(
             "presupuesto.pdf",
             pagesize=letter,
-            rightMargin=72,
-            leftMargin=72,
-            topMargin=72,
-            bottomMargin=72
+            rightMargin=36,
+            leftMargin=36,
+            topMargin=36,
+            bottomMargin=36
         )
         
         styles = getSampleStyleSheet()
         elements = []
         
-        # Logo
+        # Crear tabla de encabezado con logo y datos de la empresa
         try:
             logo = Image('logo.png', width=2*inch, height=1*inch)
-            elements.append(logo)
-            elements.append(Spacer(1, 20))
+            company_info = [
+                [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>matiasbat@yahoo.com.ar</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>Almirante Brown 838</para>", styles['Normal'])]
+            ]
+            header_table = Table([[logo, Table(company_info, colWidths=[300])]], 
+                               colWidths=[144, 380])  # Ajustado los anchos
         except:
-            pass
+            company_info = [
+                [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>matiasbat@yahoo.com.ar</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>Almirante Brown 838</para>", styles['Normal'])]
+            ]
+            header_table = Table([[None, Table(company_info, colWidths=[300])]], 
+                               colWidths=[144, 380])  # Ajustado los anchos
         
-        # [Resto del código de generación de PDF igual que en la versión original]
-        # ... 
+        header_table.setStyle(TableStyle([
+            ('ALIGN', (0, 0), (0, 0), 'LEFT'),  # Logo alineado a la izquierda
+            ('ALIGN', (1, 0), (1, 0), 'LEFT'),  # Información de la empresa alineada a la izquierda
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (1, 0), (1, 0), 30),  # Espacio entre el logo y la información
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+            ('TOPPADDING', (0, 0), (-1, -1), 3),
+        ]))
+        
+        elements.append(header_table)
+        elements.append(Spacer(1, 30))
+        
+        # Línea separadora
+        elements.append(Paragraph("<hr width='100%'/>", styles['Normal']))
+        elements.append(Spacer(1, 20))
+        
+        # Información del presupuesto en una tabla más elegante
+        info_data = [
+            ['FECHA:', data['fecha'], 'EMAIL:', data['email']],
+            ['CLIENTE:', data['cliente'], 'TÍTULO:', data['titulo']],
+            ['CONTACTO:', data['nombre_contacto'], 'ESTATUS:', data['estatus']]
+        ]
+        
+        info_table = Table(info_data, colWidths=[80, 170, 80, 170])
+        info_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 11),
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),  # Títulos en negrita
+            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),  # Títulos en negrita
+            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
+            ('TOPPADDING', (0, 0), (-1, -1), 12),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.gray),
+            ('BACKGROUND', (0, 0), (0, -1), colors.whitesmoke),
+            ('BACKGROUND', (2, 0), (2, -1), colors.whitesmoke),
+        ]))
+        
+        elements.append(info_table)
+        elements.append(Spacer(1, 30))
+        
+        # Título de items
+        elements.append(Paragraph("<para fontSize=12><b>DETALLE DE ITEMS</b></para>", styles['Normal']))
+        elements.append(Spacer(1, 10))
+        
+        # Tabla de items
+        if data['items']:
+            items_data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]  # Encabezados
+            
+            # Agregar items
+            for item in data['items']:
+                items_data.append([
+                    item['nombre'],
+                    f"{item['cantidad']}",
+                    f"${item['costo']:,.2f}",
+                    f"${item['total']:,.2f}"
+                ])
+            
+            # Calcular el total general
+            total_general = sum(item['total'] for item in data['items'])
+            
+            # Crear tabla de items
+            items_table = Table(items_data, colWidths=[250, 75, 100, 100])
+            items_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 10),
+                ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('FONTSIZE', (0, 0), (-1, 0), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 8),
+                ('TOPPADDING', (0, 0), (-1, 0), 8),
+                ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+                ('ALIGN', (1, 1), (-1, -1), 'RIGHT'),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+                ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.whitesmoke]),
+            ]))
+            
+            elements.append(items_table)
+            
+            # Tabla de total
+            elements.append(Spacer(1, 10))
+            total_table = Table([['', '', 'Total General:', f"${total_general:,.2f}"]], 
+                              colWidths=[250, 75, 100, 100])
+            total_table.setStyle(TableStyle([
+                ('FONTNAME', (-2, -1), (-1, -1), 'Helvetica-Bold'),
+                ('FONTSIZE', (-2, -1), (-1, -1), 12),
+                ('ALIGN', (-2, -1), (-1, -1), 'RIGHT'),
+                ('LINEABOVE', (-2, -1), (-1, -1), 1, colors.black),
+            ]))
+            
+            elements.append(total_table)
+        
+        # Términos y condiciones
+        elements.append(Spacer(1, 30))
+        elements.append(Paragraph("<para fontSize=12><b>TÉRMINOS Y CONDICIONES</b></para>", styles['Normal']))
+        elements.append(Spacer(1, 10))
+        
+        # Lista de términos y condiciones
+        terms = [
+            "1. Este presupuesto tiene una validez de 10 días a partir de la fecha de emisión.",
+            "2. Los precios están sujetos a cambios sin previo aviso después del período de validez.",
+            "3. El tiempo de entrega se acordará una vez aprobado el presupuesto.",
+            "4. La forma de pago deberá ser acordada antes de comenzar el trabajo.",
+            "5. Los repuestos no incluidos en este presupuesto serán cotizados por separado.",
+            "6. La garantía del trabajo realizado es de 6 meses en condiciones normales de uso.",
+            "7. MB Mecánica General se reserva el derecho de modificar las condiciones según el caso."
+        ]
+        
+        for term in terms:
+            elements.append(Paragraph(f"<para fontSize=9>{term}</para>", styles['Normal']))
+            elements.append(Spacer(1, 5))
+        
+        # Pie de página
+        elements.append(Spacer(1, 20))
+        footer_text = """<para align=center><font size=8>Gracias por confiar en MB Mecánica General</font></para>"""
+        elements.append(Paragraph(footer_text, styles['Normal']))
+        
+        # Generar PDF
+        doc.build(elements)
 
 def main():
     app = QApplication(sys.argv)
