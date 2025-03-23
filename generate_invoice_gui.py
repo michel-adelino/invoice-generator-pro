@@ -203,6 +203,7 @@ class PresupuestoApp(QMainWindow):
                 background-color: #FFFFFF;
                 border: 1px solid #FF0000;
                 margin-top: 10px;
+                margin-bottom: 20px;
                 gridline-color: #CCCCCC;
             }
             QTableWidget::item {
@@ -461,11 +462,13 @@ class PresupuestoApp(QMainWindow):
             QTableWidget {
                 background-color: #FFFFFF;
                 border: 1px solid #FF0000;
-                gridline-color: #CCCCCC;
+                margin-top: 10px;
                 margin-bottom: 20px;
+                gridline-color: #CCCCCC;
             }
             QTableWidget::item {
                 padding: 8px;
+                color: #000000;
                 border-bottom: 1px solid #CCCCCC;
             }
             QHeaderView::section {
@@ -492,8 +495,8 @@ class PresupuestoApp(QMainWindow):
         """)
         
         items_layout.addWidget(self.items_table)
-        items_layout.addSpacing(20)  # Agregar espacio después de la tabla
         items_group.setLayout(items_layout)
+        items_group.setContentsMargins(20, 20, 20, 30)  # Agregar margen inferior de 30px
         main_layout.addWidget(items_group)
         
         # Botón generar PDF
