@@ -190,7 +190,7 @@ class PresupuestoApp(QMainWindow):
                 subcontrol-position: top left;
                 padding: 0 5px;
                 margin-top: 10px;
-                font-size: 13px;
+                font-size: 16px;
                 font-weight: bold;
             }
             QPushButton {
@@ -222,14 +222,14 @@ class PresupuestoApp(QMainWindow):
                 gridline-color: #CCCCCC;
             }
             QTableWidget::item {
-                padding: 8px;
+                padding: 4px;
                 color: #000000;
                 border-bottom: 1px solid #CCCCCC;
             }
             QHeaderView::section {
                 background-color: #FF0000;
                 color: white;
-                padding: 8px;
+                padding: 4px;
                 border: none;
                 font-size: 12px;
                 font-weight: bold;
@@ -474,16 +474,18 @@ class PresupuestoApp(QMainWindow):
                 gridline-color: #CCCCCC;
             }
             QTableWidget::item {
-                padding: 8px;
+                padding: 4px;
                 color: #000000;
                 border-bottom: 1px solid #CCCCCC;
             }
             QHeaderView::section {
                 background-color: #FF0000;
                 color: white;
-                padding: 8px;
+                padding: 4px;
                 border: none;
+                font-size: 12px;
                 font-weight: bold;
+                text-align: center;
             }
             QScrollBar:vertical {
                 border: none;
