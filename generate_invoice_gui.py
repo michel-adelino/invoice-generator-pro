@@ -162,6 +162,20 @@ class PresupuestoApp(QMainWindow):
             QLabel {
                 color: white;
                 font-size: 12px;
+                min-width: 100px;
+            }
+            QMessageBox {
+                background-color: #FFFFFF;
+            }
+            QMessageBox QLabel {
+                color: #000000;
+                font-size: 12px;
+            }
+            QMessageBox QPushButton {
+                background-color: #FF0000;
+                color: white;
+                min-width: 65px;
+                padding: 6px;
             }
             QGroupBox {
                 color: white;
@@ -338,12 +352,14 @@ class PresupuestoApp(QMainWindow):
         # Create input fields with labels in vertical layouts
         nombre_container = QVBoxLayout()
         nombre_label = QLabel("Nombre:")
+        nombre_label.setMinimumWidth(100)
         self.item_nombre = QLineEdit()
         nombre_container.addWidget(nombre_label)
         nombre_container.addWidget(self.item_nombre)
         
         cantidad_container = QVBoxLayout()
         cantidad_label = QLabel("Cantidad:")
+        cantidad_label.setMinimumWidth(100)
         self.item_cantidad = QLineEdit()
         # Validador para números enteros positivos
         self.item_cantidad.setValidator(QRegularExpressionValidator(QRegularExpression(r'[1-9][0-9]*')))
@@ -352,23 +368,10 @@ class PresupuestoApp(QMainWindow):
         
         costo_container = QVBoxLayout()
         costo_label = QLabel("Costo Unit.:")
+        costo_label.setMinimumWidth(100)
         self.item_costo = QLineEdit()
         costo_container.addWidget(costo_label)
         costo_container.addWidget(self.item_costo)
-        
-        # Style labels - Aumentar tamaño de letra
-        for label in [nombre_label, cantidad_label, costo_label]:
-            label.setStyleSheet("color: white; font-size: 14px; font-weight: bold;")
-        
-        # Configure input fields
-        self.item_nombre.setPlaceholderText("Nombre del item")
-        self.item_cantidad.setPlaceholderText("1")
-        self.item_costo.setPlaceholderText("$0.00")
-        
-        # Set sizes for input fields
-        self.item_nombre.setMinimumWidth(400)
-        self.item_cantidad.setMinimumWidth(120)
-        self.item_costo.setMinimumWidth(120)
         
         # Buttons container
         buttons_container = QVBoxLayout()
@@ -458,6 +461,9 @@ class PresupuestoApp(QMainWindow):
         self.items_table.setShowGrid(True)
         self.items_table.setAlternatingRowColors(True)
         
+        # Conectar el evento de cambio de celda
+        self.items_table.cellChanged.connect(self.on_cell_changed)
+        
         # Set table style
         self.items_table.setStyleSheet("""
             QTableWidget {
@@ -517,27 +523,145 @@ class PresupuestoApp(QMainWindow):
         layout.addWidget(input_field)
         return layout
 
+    def show_error_message(self, title, message, details=None):
+        error_msg = QMessageBox()
+        error_msg.setIcon(QMessageBox.Icon.Critical)
+        error_msg.setWindowTitle(title)
+        error_msg.setText(message)
+        if details:
+            error_msg.setInformativeText(details)
+        error_msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                color: black;
+                font-size: 12px;
+                min-height: 40px;
+            }
+            QMessageBox QPushButton {
+                background-color: #FF0000;
+                color: white;
+                min-width: 80px;
+                padding: 6px;
+                border-radius: 4px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #CC0000;
+            }
+        """)
+        error_msg.exec()
+
+    def show_warning_message(self, title, message):
+        warning_msg = QMessageBox()
+        warning_msg.setIcon(QMessageBox.Icon.Warning)
+        warning_msg.setWindowTitle(title)
+        warning_msg.setText(message)
+        warning_msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                color: black;
+                font-size: 12px;
+                min-height: 40px;
+            }
+            QMessageBox QPushButton {
+                background-color: #FF0000;
+                color: white;
+                min-width: 80px;
+                padding: 6px;
+                border-radius: 4px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #CC0000;
+            }
+        """)
+        warning_msg.exec()
+
+    def show_success_message(self, title, message, details=None):
+        success_msg = QMessageBox()
+        success_msg.setIcon(QMessageBox.Icon.Information)
+        success_msg.setWindowTitle(title)
+        success_msg.setText(message)
+        if details:
+            success_msg.setInformativeText(details)
+        success_msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                color: black;
+                font-size: 12px;
+                min-height: 40px;
+            }
+            QMessageBox QPushButton {
+                background-color: #28A745;
+                color: white;
+                min-width: 80px;
+                padding: 6px;
+                border-radius: 4px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #218838;
+            }
+        """)
+        success_msg.exec()
+
     def delete_selected_item(self):
         current_row = self.items_table.currentRow()
         if current_row >= 0:
-            # Eliminar el item de la lista y de la tabla
-            self.items_list.pop(current_row)
-            self.items_table.removeRow(current_row)
+            try:
+                self.items_list.pop(current_row)
+                self.items_table.removeRow(current_row)
+            except Exception as e:
+                self.show_error_message(
+                    "Error",
+                    "Error al eliminar el item",
+                    f"Detalles: {str(e)}"
+                )
         else:
-            QMessageBox.warning(self, "Advertencia", 
-                              "Por favor seleccione un item para eliminar")
+            self.show_warning_message(
+                "Selección Requerida",
+                "Por favor seleccione un item para eliminar"
+            )
 
     def add_item(self):
         try:
-            nombre = self.item_nombre.text()
-            cantidad = int(self.item_cantidad.text())
-            costo = float(self.item_costo.text())
-            total = cantidad * costo
-            
-            if not nombre or cantidad <= 0 or costo <= 0:
-                QMessageBox.warning(self, "Advertencia", 
-                                  "Por favor complete todos los campos correctamente")
+            nombre = self.item_nombre.text().strip()
+            if not nombre:
+                self.show_warning_message(
+                    "Campo Requerido",
+                    "Por favor ingrese el nombre del item"
+                )
+                self.item_nombre.setFocus()
                 return
+
+            try:
+                cantidad = int(self.item_cantidad.text())
+                if cantidad <= 0:
+                    raise ValueError("La cantidad debe ser mayor a 0")
+            except ValueError:
+                self.show_warning_message(
+                    "Cantidad Inválida",
+                    "Por favor ingrese un número entero positivo para la cantidad"
+                )
+                self.item_cantidad.setFocus()
+                return
+
+            try:
+                costo = float(self.item_costo.text().replace('$', '').replace(',', ''))
+                if costo <= 0:
+                    raise ValueError("El costo debe ser mayor a 0")
+            except ValueError:
+                self.show_warning_message(
+                    "Costo Inválido",
+                    "Por favor ingrese un valor numérico válido para el costo"
+                )
+                self.item_costo.setFocus()
+                return
+
+            total = cantidad * costo
             
             item = {
                 'nombre': nombre,
@@ -548,40 +672,62 @@ class PresupuestoApp(QMainWindow):
             
             self.items_list.append(item)
             
-            row = self.items_table.rowCount()
-            self.items_table.insertRow(row)
+            # Desconectar temporalmente el evento cellChanged
+            self.items_table.cellChanged.disconnect(self.on_cell_changed)
             
-            # Create and configure items
-            nombre_item = QTableWidgetItem(nombre)
-            cantidad_item = QTableWidgetItem(f"{cantidad}")
-            costo_item = QTableWidgetItem(f"${costo:,.2f}")
-            total_item = QTableWidgetItem(f"${total:,.2f}")
+            try:
+                row = self.items_table.rowCount()
+                self.items_table.insertRow(row)
+                
+                # Create and configure items
+                nombre_item = QTableWidgetItem(nombre)
+                cantidad_item = QTableWidgetItem(f"{cantidad}")
+                costo_item = QTableWidgetItem(f"${costo:,.2f}")
+                total_item = QTableWidgetItem(f"${total:,.2f}")
+                
+                # Align numbers to the right
+                cantidad_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                costo_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                
+                # Make total column read-only
+                total_item.setFlags(total_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                
+                # Set items in table
+                self.items_table.setItem(row, 0, nombre_item)
+                self.items_table.setItem(row, 1, cantidad_item)
+                self.items_table.setItem(row, 2, costo_item)
+                self.items_table.setItem(row, 3, total_item)
+                
+                # Clear inputs
+                self.item_nombre.clear()
+                self.item_cantidad.clear()
+                self.item_costo.clear()
+                
+                # Focus on nombre field for next item
+                self.item_nombre.setFocus()
+                
+                # Scroll to the new item
+                self.items_table.scrollToItem(nombre_item)
+                
+            except Exception as e:
+                self.show_error_message(
+                    "Error",
+                    "Error al agregar el item a la tabla",
+                    f"Detalles: {str(e)}"
+                )
+                # Remover el item de la lista si falló al agregarlo a la tabla
+                self.items_list.pop()
             
-            # Align numbers to the right
-            cantidad_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            costo_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            
-            # Set items in table
-            self.items_table.setItem(row, 0, nombre_item)
-            self.items_table.setItem(row, 1, cantidad_item)
-            self.items_table.setItem(row, 2, costo_item)
-            self.items_table.setItem(row, 3, total_item)
-            
-            # Clear inputs
-            self.item_nombre.clear()
-            self.item_cantidad.clear()
-            self.item_costo.clear()
-            
-            # Focus on nombre field for next item
-            self.item_nombre.setFocus()
-            
-            # Scroll to the new item
-            self.items_table.scrollToItem(nombre_item)
-            
-        except ValueError:
-            QMessageBox.critical(self, "Error", 
-                               "Por favor ingrese valores numéricos válidos para cantidad y costo")
+        except Exception as e:
+            self.show_error_message(
+                "Error",
+                "Error inesperado al agregar el item",
+                f"Detalles: {str(e)}"
+            )
+        finally:
+            # Reconectar el evento cellChanged
+            self.items_table.cellChanged.connect(self.on_cell_changed)
 
     def generate_pdf(self):
         # Validar campos obligatorios antes de generar PDF
@@ -602,29 +748,91 @@ class PresupuestoApp(QMainWindow):
         
         try:
             filename = self.generate_pdf_file(data)
-            QMessageBox.information(self, "Éxito", 
-                                  f"PDF generado exitosamente como '{filename}'")
+            self.show_success_message(
+                "Presupuesto Generado",
+                "El PDF se ha generado correctamente",
+                f"Archivo guardado como:\n{filename}"
+            )
         except Exception as e:
-            QMessageBox.critical(self, "Error", f"Error al generar PDF: {str(e)}")
+            self.show_error_message(
+                "Error",
+                "Error al generar el PDF",
+                str(e)
+            )
 
     def validate_required_fields(self):
         # Validar fecha
         if not self.fecha_input.validate_date(self.fecha_input.text()):
-            QMessageBox.warning(self, "Error", "Por favor ingrese una fecha válida")
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese una fecha válida"
+            )
             self.fecha_input.setFocus()
             return False
             
         # Validar email
-        if not self.email_input.text() or "@" not in self.email_input.text():
-            QMessageBox.warning(self, "Error", "Por favor ingrese un email válido")
+        if not self.email_input.text() or "@" not in self.email_input.text() or \
+           not self.email_input.text().endswith((".com", ".ar", ".net", ".org")):
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese un email válido (ejemplo@dominio.com)"
+            )
             self.email_input.setFocus()
             return False
             
         # Validar teléfono
         phone_numbers = ''.join(filter(str.isdigit, self.contacto_input.text()))
         if len(phone_numbers) < 10:
-            QMessageBox.warning(self, "Error", "Por favor ingrese un número de teléfono válido")
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese un número de teléfono válido (mínimo 10 dígitos)"
+            )
             self.contacto_input.setFocus()
+            return False
+
+        # Validar dirección
+        if not self.direccion_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese la dirección"
+            )
+            self.direccion_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar título
+        if not self.titulo_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese el título del presupuesto"
+            )
+            self.titulo_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar cliente
+        if not self.cliente_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese el nombre del cliente"
+            )
+            self.cliente_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar estatus
+        if not self.estatus_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese el estatus del presupuesto"
+            )
+            self.estatus_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar que haya al menos un item
+        if len(self.items_list) == 0:
+            self.show_warning_message(
+                "Items Requeridos",
+                "Por favor agregue al menos un item al presupuesto"
+            )
+            self.item_nombre.setFocus()
             return False
             
         return True
@@ -790,8 +998,105 @@ class PresupuestoApp(QMainWindow):
         doc.build(elements)
         return filename
 
+    def on_cell_changed(self, row, column):
+        # Evitar recursión infinita
+        self.items_table.cellChanged.disconnect(self.on_cell_changed)
+        
+        try:
+            # Procesar cambios en cantidad o precio
+            if column in [1, 2]:  # Columnas de cantidad o precio
+                # Obtener y validar cantidad
+                try:
+                    cantidad = int(self.items_table.item(row, 1).text())
+                    if cantidad <= 0:
+                        raise ValueError("La cantidad debe ser mayor a 0")
+                except ValueError:
+                    self.show_warning_message(
+                        "Cantidad Inválida",
+                        "La cantidad debe ser un número entero positivo"
+                    )
+                    self.items_table.item(row, 1).setText(str(self.items_list[row]['cantidad']))
+                    return
+                
+                # Obtener y validar precio
+                try:
+                    costo_text = self.items_table.item(row, 2).text().replace('$', '').replace(',', '')
+                    costo = float(costo_text)
+                    if costo <= 0:
+                        raise ValueError("El costo debe ser mayor a 0")
+                except ValueError:
+                    self.show_warning_message(
+                        "Costo Inválido",
+                        "El costo debe ser un número válido mayor a 0"
+                    )
+                    self.items_table.item(row, 2).setText(f"${self.items_list[row]['costo']:,.2f}")
+                    return
+                
+                total = cantidad * costo
+                
+                # Actualizar el total en la tabla
+                total_item = QTableWidgetItem(f"${total:,.2f}")
+                total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                total_item.setFlags(total_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                self.items_table.setItem(row, 3, total_item)
+                
+                # Actualizar el item en la lista
+                self.items_list[row]['cantidad'] = cantidad
+                self.items_list[row]['costo'] = costo
+                self.items_list[row]['total'] = total
+                
+        except Exception as e:
+            self.show_error_message(
+                "Error",
+                "Error al actualizar el item",
+                f"Detalles: {str(e)}"
+            )
+            # Si hay cualquier error, revertir los cambios
+            if column == 1:  # Si el error fue en cantidad
+                self.items_table.item(row, 1).setText(str(self.items_list[row]['cantidad']))
+            elif column == 2:  # Si el error fue en precio
+                self.items_table.item(row, 2).setText(f"${self.items_list[row]['costo']:,.2f}")
+            
+        finally:
+            # Reconectar el evento
+            self.items_table.cellChanged.connect(self.on_cell_changed)
+
 def main():
     app = QApplication(sys.argv)
+    
+    # Configurar el manejador global de excepciones
+    def exception_hook(exctype, value, traceback):
+        error_msg = QMessageBox()
+        error_msg.setIcon(QMessageBox.Icon.Critical)
+        error_msg.setWindowTitle("Error Inesperado")
+        error_msg.setText("Ha ocurrido un error inesperado en la aplicación")
+        error_msg.setInformativeText(str(value))
+        error_msg.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+            }
+            QMessageBox QLabel {
+                color: black;
+                font-size: 12px;
+                min-height: 40px;
+            }
+            QMessageBox QPushButton {
+                background-color: #FF0000;
+                color: white;
+                min-width: 80px;
+                padding: 6px;
+                border-radius: 4px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #CC0000;
+            }
+        """)
+        error_msg.exec()
+        # Imprimir el error en la consola para debugging
+        sys.__excepthook__(exctype, value, traceback)
+    
+    sys.excepthook = exception_hook
+    
     window = PresupuestoApp()
     window.show()
     sys.exit(app.exec())
