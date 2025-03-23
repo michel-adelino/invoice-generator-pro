@@ -1,7 +1,7 @@
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                             QHBoxLayout, QLabel, QLineEdit, QPushButton, 
                             QTableWidget, QTableWidgetItem, QMessageBox, 
-                            QFrame, QGroupBox, QGridLayout)
+                            QFrame, QGroupBox, QGridLayout, QSizePolicy)
 from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator
 from PyQt6.QtCore import Qt, QRegularExpression
 import sys
@@ -368,21 +368,21 @@ class PresupuestoApp(QMainWindow):
         self.item_cantidad.setMinimumWidth(120)
         self.item_costo.setMinimumWidth(120)
         
-        # Add and Delete buttons container
+        # Buttons container
         buttons_container = QVBoxLayout()
+        buttons_container.setSpacing(0)
+        buttons_container.addSpacing(25)  # Espacio para alinear con los inputs
+        
+        buttons_layout = QHBoxLayout()
+        buttons_layout.setSpacing(10)  # Agregar espacio entre botones
         
         # Add button
         add_button = QPushButton("Agregar Item")
         add_button.setMinimumHeight(30)
         add_button.clicked.connect(self.add_item)
-        
-        # Delete button
-        delete_button = QPushButton("Eliminar Item")
-        delete_button.setMinimumHeight(30)
-        delete_button.clicked.connect(self.delete_item)
-        delete_button.setStyleSheet("""
+        add_button.setStyleSheet("""
             QPushButton {
-                background-color: #FF4444;
+                background-color: #28A745;
                 color: white;
                 padding: 8px 15px;
                 border: none;
@@ -391,12 +391,32 @@ class PresupuestoApp(QMainWindow):
                 font-weight: bold;
             }
             QPushButton:hover {
-                background-color: #CC0000;
+                background-color: #218838;
             }
         """)
         
-        buttons_container.addWidget(add_button)
-        buttons_container.addWidget(delete_button)
+        # Delete button
+        delete_button = QPushButton("Eliminar")
+        delete_button.setMinimumHeight(30)
+        delete_button.setStyleSheet("""
+            QPushButton {
+                background-color: #DC3545;
+                color: white;
+                padding: 8px 15px;
+                border: none;
+                border-radius: 3px;
+                font-size: 12px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #C82333;
+            }
+        """)
+        delete_button.clicked.connect(self.delete_selected_item)
+        
+        buttons_layout.addWidget(add_button)
+        buttons_layout.addWidget(delete_button)
+        buttons_container.addLayout(buttons_layout)
         
         # Add widgets to layout
         input_layout.addLayout(nombre_container)
@@ -409,7 +429,7 @@ class PresupuestoApp(QMainWindow):
         
         # Tabla de items
         self.items_table = QTableWidget()
-        self.items_table.setColumnCount(4)
+        self.items_table.setColumnCount(4)  # Removida la columna del botón
         self.items_table.setHorizontalHeaderLabels(["Nombre", "Cantidad", "Costo Unit.", "Total"])
         
         # Configure table properties
@@ -424,9 +444,15 @@ class PresupuestoApp(QMainWindow):
         self.items_table.setColumnWidth(2, 120)  # Costo Unit.
         self.items_table.setColumnWidth(3, 120)  # Total
         
+        # Configuración del scroll y altura de la tabla
+        self.items_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.items_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.items_table.verticalHeader().setVisible(False)  # Hide row numbers
-        self.items_table.setMinimumHeight(250)
-        self.items_table.setMaximumHeight(250)
+        self.items_table.setMinimumHeight(150)  # Reducida la altura mínima
+        self.items_table.setMaximumHeight(250)  # Reducida la altura máxima
+        self.items_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.items_table.setVerticalScrollMode(QTableWidget.ScrollMode.ScrollPerPixel)
+        
         self.items_table.setShowGrid(True)
         self.items_table.setAlternatingRowColors(True)
         
@@ -436,6 +462,7 @@ class PresupuestoApp(QMainWindow):
                 background-color: #FFFFFF;
                 border: 1px solid #FF0000;
                 gridline-color: #CCCCCC;
+                margin-bottom: 20px;
             }
             QTableWidget::item {
                 padding: 8px;
@@ -448,9 +475,24 @@ class PresupuestoApp(QMainWindow):
                 border: none;
                 font-weight: bold;
             }
+            QScrollBar:vertical {
+                border: none;
+                background: #F0F0F0;
+                width: 10px;
+                margin: 0px;
+            }
+            QScrollBar::handle:vertical {
+                background: #CCCCCC;
+                min-height: 20px;
+                border-radius: 5px;
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+                height: 0px;
+            }
         """)
         
         items_layout.addWidget(self.items_table)
+        items_layout.addSpacing(20)  # Agregar espacio después de la tabla
         items_group.setLayout(items_layout)
         main_layout.addWidget(items_group)
         
@@ -471,7 +513,7 @@ class PresupuestoApp(QMainWindow):
         layout.addWidget(input_field)
         return layout
 
-    def delete_item(self):
+    def delete_selected_item(self):
         current_row = self.items_table.currentRow()
         if current_row >= 0:
             # Eliminar el item de la lista y de la tabla
@@ -484,7 +526,7 @@ class PresupuestoApp(QMainWindow):
     def add_item(self):
         try:
             nombre = self.item_nombre.text()
-            cantidad = int(self.item_cantidad.text())  # Cambiado a int
+            cantidad = int(self.item_cantidad.text())
             costo = float(self.item_costo.text())
             total = cantidad * costo
             
@@ -507,7 +549,7 @@ class PresupuestoApp(QMainWindow):
             
             # Create and configure items
             nombre_item = QTableWidgetItem(nombre)
-            cantidad_item = QTableWidgetItem(f"{cantidad:.2f}")
+            cantidad_item = QTableWidgetItem(f"{cantidad}")
             costo_item = QTableWidgetItem(f"${costo:,.2f}")
             total_item = QTableWidgetItem(f"${total:,.2f}")
             
