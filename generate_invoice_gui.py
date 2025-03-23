@@ -5,6 +5,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator
 from PyQt6.QtCore import Qt, QRegularExpression
 import sys
+from datetime import datetime
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
@@ -600,9 +601,9 @@ class PresupuestoApp(QMainWindow):
         }
         
         try:
-            self.generate_pdf_file(data)
+            filename = self.generate_pdf_file(data)
             QMessageBox.information(self, "Éxito", 
-                                  "PDF generado exitosamente como 'presupuesto.pdf'")
+                                  f"PDF generado exitosamente como '{filename}'")
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Error al generar PDF: {str(e)}")
 
@@ -629,8 +630,12 @@ class PresupuestoApp(QMainWindow):
         return True
 
     def generate_pdf_file(self, data):
+        # Generar nombre de archivo con fecha y hora
+        now = datetime.now()
+        filename = f"presupuesto_{now.strftime('%Y%m%d_%H%M%S')}.pdf"
+        
         doc = SimpleDocTemplate(
-            "presupuesto.pdf",
+            filename,
             pagesize=letter,
             rightMargin=36,
             leftMargin=36,
@@ -783,6 +788,7 @@ class PresupuestoApp(QMainWindow):
         
         # Generar PDF
         doc.build(elements)
+        return filename
 
 def main():
     app = QApplication(sys.argv)
