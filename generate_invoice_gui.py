@@ -8,9 +8,9 @@ import sys
 from datetime import datetime
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, Flowable
 
 class DateInput(QLineEdit):
     def __init__(self):
@@ -21,11 +21,9 @@ class DateInput(QLineEdit):
         self.setMaxLength(10)
         
     def format_date(self, text):
-        # Remover caracteres no numéricos
         numbers = ''.join(filter(str.isdigit, text))
         
         if len(numbers) > 0:
-            # Formatear la fecha según la cantidad de dígitos
             formatted = ""
             if len(numbers) <= 2:
                 formatted = numbers
@@ -34,12 +32,10 @@ class DateInput(QLineEdit):
             else:
                 formatted = f"{numbers[:2]}/{numbers[2:4]}/{numbers[4:8]}"
             
-            # Actualizar el texto sin triggear el evento textChanged
             self.blockSignals(True)
             self.setText(formatted)
             self.blockSignals(False)
             
-            # Validar y cambiar el color de fondo
             if len(numbers) == 8:
                 if self.validate_date(formatted):
                     self.setStyleSheet("background-color: #FFFFFF;")
@@ -277,47 +273,6 @@ class PresupuestoApp(QMainWindow):
         form_layout = QHBoxLayout(form_container)
         form_layout.setSpacing(20)
         
-        # Left column
-        left_column = QVBoxLayout()
-        
-        # Datos de la empresa
-        empresa_group = QGroupBox("Datos de la Empresa")
-        empresa_layout = QVBoxLayout()
-        empresa_layout.setSpacing(10)
-        
-        # Crear campos especializados
-        fecha_layout = QHBoxLayout()
-        fecha_label = QLabel("Fecha:")
-        fecha_label.setMinimumWidth(100)
-        self.fecha_input = DateInput()
-        fecha_layout.addWidget(fecha_label)
-        fecha_layout.addWidget(self.fecha_input)
-        
-        email_layout = QHBoxLayout()
-        email_label = QLabel("Email:")
-        email_label.setMinimumWidth(100)
-        self.email_input = EmailInput()
-        email_layout.addWidget(email_label)
-        email_layout.addWidget(self.email_input)
-        
-        contacto_layout = QHBoxLayout()
-        contacto_label = QLabel("Contacto:")
-        contacto_label.setMinimumWidth(100)
-        self.contacto_input = PhoneInput()
-        contacto_layout.addWidget(contacto_label)
-        contacto_layout.addWidget(self.contacto_input)
-        
-        self.direccion_input = self.create_input_field("Dirección:")
-        
-        for widget in [fecha_layout, email_layout, contacto_layout, self.direccion_input]:
-            empresa_layout.addLayout(widget)
-        
-        empresa_group.setLayout(empresa_layout)
-        left_column.addWidget(empresa_group)
-        
-        # Right column
-        right_column = QVBoxLayout()
-        
         # Datos del presupuesto
         presupuesto_group = QGroupBox("Datos del Presupuesto")
         presupuesto_layout = QVBoxLayout()
@@ -325,17 +280,18 @@ class PresupuestoApp(QMainWindow):
         
         self.titulo_input = self.create_input_field("Título:")
         self.cliente_input = self.create_input_field("Cliente:")
-        self.estatus_input = self.create_input_field("Estatus:")
+        self.vehiculo_input = self.create_input_field("Vehículo:")
+        self.patente_input = self.create_input_field("Patente:")
+        self.kilometros_input = self.create_input_field("Kilómetros:")
+        self.kilometros_input.itemAt(1).widget().setValidator(QRegularExpressionValidator(QRegularExpression(r'[0-9]*')))
         
-        for widget in [self.titulo_input, self.cliente_input, self.estatus_input]:
+        for widget in [self.titulo_input, self.cliente_input, 
+                      self.vehiculo_input, self.patente_input, 
+                      self.kilometros_input]:
             presupuesto_layout.addLayout(widget)
         
         presupuesto_group.setLayout(presupuesto_layout)
-        right_column.addWidget(presupuesto_group)
-        
-        # Add columns to form layout
-        form_layout.addLayout(left_column)
-        form_layout.addLayout(right_column)
+        form_layout.addWidget(presupuesto_group)
         main_layout.addWidget(form_container)
 
         # Items
@@ -737,14 +693,12 @@ class PresupuestoApp(QMainWindow):
             return
             
         data = {
-            'fecha': self.fecha_input.text(),
             'empresa': "MB Mecánica General",
-            'email': self.email_input.text(),
-            'nombre_contacto': self.contacto_input.text(),
-            'direccion': self.direccion_input.itemAt(1).widget().text(),
             'titulo': self.titulo_input.itemAt(1).widget().text(),
             'cliente': self.cliente_input.itemAt(1).widget().text(),
-            'estatus': self.estatus_input.itemAt(1).widget().text(),
+            'vehiculo': self.vehiculo_input.itemAt(1).widget().text(),
+            'patente': self.patente_input.itemAt(1).widget().text(),
+            'kilometros': self.kilometros_input.itemAt(1).widget().text(),
             'items': self.items_list
         }
         
@@ -763,44 +717,6 @@ class PresupuestoApp(QMainWindow):
             )
 
     def validate_required_fields(self):
-        # Validar fecha
-        if not self.fecha_input.validate_date(self.fecha_input.text()):
-            self.show_warning_message(
-                "Campo Requerido",
-                "Por favor ingrese una fecha válida"
-            )
-            self.fecha_input.setFocus()
-            return False
-            
-        # Validar email
-        if not self.email_input.text() or "@" not in self.email_input.text() or \
-           not self.email_input.text().endswith((".com", ".ar", ".net", ".org")):
-            self.show_warning_message(
-                "Campo Requerido",
-                "Por favor ingrese un email válido (ejemplo@dominio.com)"
-            )
-            self.email_input.setFocus()
-            return False
-            
-        # Validar teléfono
-        phone_numbers = ''.join(filter(str.isdigit, self.contacto_input.text()))
-        if len(phone_numbers) < 10:
-            self.show_warning_message(
-                "Campo Requerido",
-                "Por favor ingrese un número de teléfono válido (mínimo 10 dígitos)"
-            )
-            self.contacto_input.setFocus()
-            return False
-
-        # Validar dirección
-        if not self.direccion_input.itemAt(1).widget().text().strip():
-            self.show_warning_message(
-                "Campo Requerido",
-                "Por favor ingrese la dirección"
-            )
-            self.direccion_input.itemAt(1).widget().setFocus()
-            return False
-
         # Validar título
         if not self.titulo_input.itemAt(1).widget().text().strip():
             self.show_warning_message(
@@ -819,13 +735,31 @@ class PresupuestoApp(QMainWindow):
             self.cliente_input.itemAt(1).widget().setFocus()
             return False
 
-        # Validar estatus
-        if not self.estatus_input.itemAt(1).widget().text().strip():
+        # Validar vehículo
+        if not self.vehiculo_input.itemAt(1).widget().text().strip():
             self.show_warning_message(
                 "Campo Requerido",
-                "Por favor ingrese el estatus del presupuesto"
+                "Por favor ingrese el vehículo"
             )
-            self.estatus_input.itemAt(1).widget().setFocus()
+            self.vehiculo_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar patente
+        if not self.patente_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese la patente del vehículo"
+            )
+            self.patente_input.itemAt(1).widget().setFocus()
+            return False
+
+        # Validar kilómetros
+        if not self.kilometros_input.itemAt(1).widget().text().strip():
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese los kilómetros"
+            )
+            self.kilometros_input.itemAt(1).widget().setFocus()
             return False
 
         # Validar que haya al menos un item
@@ -861,67 +795,93 @@ class PresupuestoApp(QMainWindow):
             logo = Image('logo.png', width=2*inch, height=1*inch)
             company_info = [
                 [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>matiasbat@yahoo.com.ar</para>", styles['Normal'])],
                 [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Almirante Brown 838</para>", styles['Normal'])]
+                [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
             ]
             header_table = Table([[logo, Table(company_info, colWidths=[300])]], 
-                               colWidths=[144, 380])  # Ajustado los anchos
+                               colWidths=[144, 380])
         except:
             company_info = [
                 [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>matiasbat@yahoo.com.ar</para>", styles['Normal'])],
                 [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Almirante Brown 838</para>", styles['Normal'])]
+                [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
+                [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
             ]
             header_table = Table([[None, Table(company_info, colWidths=[300])]], 
-                               colWidths=[144, 380])  # Ajustado los anchos
-        
+                               colWidths=[144, 380])
+
         header_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (0, 0), 'LEFT'),  # Logo alineado a la izquierda
-            ('ALIGN', (1, 0), (1, 0), 'LEFT'),  # Información de la empresa alineada a la izquierda
+            ('ALIGN', (0, 0), (0, 0), 'LEFT'),
+            ('ALIGN', (1, 0), (1, 0), 'LEFT'),
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (1, 0), (1, 0), 30),  # Espacio entre el logo y la información
+            ('LEFTPADDING', (1, 0), (1, 0), 30),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
             ('TOPPADDING', (0, 0), (-1, -1), 3),
         ]))
         
         elements.append(header_table)
-        elements.append(Spacer(1, 30))
-        
+        elements.append(Spacer(1, 20))
+
         # Línea separadora
         elements.append(Paragraph("<hr width='100%'/>", styles['Normal']))
-        elements.append(Spacer(1, 20))
-        
-        # Información del presupuesto en una tabla más elegante
-        info_data = [
-            ['FECHA:', data['fecha'], 'EMAIL:', data['email']],
-            ['CLIENTE:', data['cliente'], 'TÍTULO:', data['titulo']],
-            ['CONTACTO:', data['nombre_contacto'], 'ESTATUS:', data['estatus']]
+        elements.append(Spacer(1, 15))
+
+        # Información del presupuesto en formato de lista
+        info_style = ParagraphStyle(
+            'InfoStyle',
+            parent=styles['Normal'],
+            fontSize=11,
+            leading=14,
+            spaceAfter=8
+        )
+
+        # Crear un estilo para las etiquetas
+        label_style = """
+            <b><font color="#666666">%s:</font></b>
+        """
+
+        # Crear un estilo para los valores
+        value_style = """
+            <font color="#000000">%s</font>
+        """
+
+        # Crear dos columnas de información
+        left_column = [
+            [Paragraph(f"{label_style % 'FECHA'} {value_style % datetime.now().strftime('%d/%m/%Y')}", info_style)],
+            [Paragraph(f"{label_style % 'TÍTULO'} {value_style % data['titulo']}", info_style)],
+            [Paragraph(f"{label_style % 'CLIENTE'} {value_style % data['cliente']}", info_style)]
         ]
-        
-        info_table = Table(info_data, colWidths=[80, 170, 80, 170])
+
+        right_column = [
+            [Paragraph(f"{label_style % 'VEHÍCULO'} {value_style % data['vehiculo']}", info_style)],
+            [Paragraph(f"{label_style % 'PATENTE'} {value_style % data['patente']}", info_style)],
+            [Paragraph(f"{label_style % 'KILÓMETROS'} {value_style % data['kilometros']}", info_style)]
+        ]
+
+        # Crear tabla con dos columnas
+        info_table = Table([[Table(left_column, colWidths=[250]), Table(right_column, colWidths=[250])]], 
+                         colWidths=[250, 250], spaceBefore=5)
         info_table.setStyle(TableStyle([
-            ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
-            ('FONTSIZE', (0, 0), (-1, -1), 11),
-            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),  # Títulos en negrita
-            ('FONTNAME', (2, 0), (2, -1), 'Helvetica-Bold'),  # Títulos en negrita
             ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
-            ('TOPPADDING', (0, 0), (-1, -1), 12),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.gray),
-            ('BACKGROUND', (0, 0), (0, -1), colors.whitesmoke),
-            ('BACKGROUND', (2, 0), (2, -1), colors.whitesmoke),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 2),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
         ]))
-        
+
         elements.append(info_table)
-        elements.append(Spacer(1, 30))
-        
+        elements.append(Spacer(1, 15))
+
+        # Línea separadora antes de los items
+        elements.append(Paragraph("<hr width='100%' color='#CCCCCC'/>", styles['Normal']))
+        elements.append(Spacer(1, 10))
+
         # Título de items
         elements.append(Paragraph("<para fontSize=12><b>DETALLE DE ITEMS</b></para>", styles['Normal']))
-        elements.append(Spacer(1, 10))
-        
+        elements.append(Spacer(1, 8))
+
         # Tabla de items
         if data['items']:
             items_data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]  # Encabezados
@@ -948,8 +908,8 @@ class PresupuestoApp(QMainWindow):
                 ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
                 ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
                 ('FONTSIZE', (0, 0), (-1, 0), 10),
-                ('BOTTOMPADDING', (0, 0), (-1, 0), 8),
-                ('TOPPADDING', (0, 0), (-1, 0), 8),
+                ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
+                ('TOPPADDING', (0, 0), (-1, 0), 6),
                 ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
                 ('ALIGN', (1, 1), (-1, -1), 'RIGHT'),
                 ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
@@ -959,7 +919,7 @@ class PresupuestoApp(QMainWindow):
             elements.append(items_table)
             
             # Tabla de total
-            elements.append(Spacer(1, 10))
+            elements.append(Spacer(1, 8))
             total_table = Table([['', '', 'Total General:', f"${total_general:,.2f}"]], 
                               colWidths=[250, 75, 100, 100])
             total_table.setStyle(TableStyle([
@@ -972,32 +932,42 @@ class PresupuestoApp(QMainWindow):
             elements.append(total_table)
         
         # Términos y condiciones
-        elements.append(Spacer(1, 30))
+        elements.append(Spacer(1, 20))
         elements.append(Paragraph("<para fontSize=12><b>TÉRMINOS Y CONDICIONES</b></para>", styles['Normal']))
-        elements.append(Spacer(1, 10))
+        elements.append(Spacer(1, 8))
         
         # Lista de términos y condiciones
         terms = [
             "1. Este presupuesto tiene una validez de 10 días a partir de la fecha de emisión.",
-            "2. Los precios están sujetos a cambios sin previo aviso después del período de validez.",
-            "3. El tiempo de entrega se acordará una vez aprobado el presupuesto.",
-            "4. La forma de pago deberá ser acordada antes de comenzar el trabajo.",
-            "5. Los repuestos no incluidos en este presupuesto serán cotizados por separado.",
-            "6. La garantía del trabajo realizado es de 6 meses en condiciones normales de uso.",
-            "7. MB Mecánica General se reserva el derecho de modificar las condiciones según el caso."
+            "2. La forma de pago deberá ser acordada antes de comenzar el trabajo."
         ]
         
         for term in terms:
             elements.append(Paragraph(f"<para fontSize=9>{term}</para>", styles['Normal']))
-            elements.append(Spacer(1, 5))
-        
-        # Pie de página
-        elements.append(Spacer(1, 20))
-        footer_text = """<para align=center><font size=8>Gracias por confiar en MB Mecánica General</font></para>"""
-        elements.append(Paragraph(footer_text, styles['Normal']))
-        
-        # Generar PDF
-        doc.build(elements)
+            elements.append(Spacer(1, 4))
+
+        # Crear una clase para el pie de página fijo
+        class FooterCanvas:
+            def __init__(self, pdf_doc):
+                self.pdf_doc = pdf_doc
+                self.width = pdf_doc.pagesize[0] - pdf_doc.leftMargin - pdf_doc.rightMargin
+                self.height = pdf_doc.pagesize[1]
+
+            def onPage(self, canvas, doc):
+                canvas.saveState()
+                # Configurar el mensaje de agradecimiento
+                canvas.setFont('Helvetica', 10)
+                message = "Gracias por confiar en MB Mecánica General"
+                # Calcular el ancho del texto para centrarlo
+                text_width = canvas.stringWidth(message, 'Helvetica', 10)
+                # Centrar el texto considerando los márgenes
+                x = doc.leftMargin + (self.width - text_width) / 2
+                # Colocar el mensaje cerca del borde inferior
+                canvas.drawString(x, 50, message)
+                canvas.restoreState()
+
+        # Generar PDF con el pie de página personalizado
+        doc.build(elements, onFirstPage=FooterCanvas(doc).onPage, onLaterPages=FooterCanvas(doc).onPage)
         return filename
 
     def on_cell_changed(self, row, column):
