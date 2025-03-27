@@ -6,9 +6,9 @@ Aplicación para generar presupuestos de manera rápida y profesional.
 
 - Interfaz gráfica intuitiva
 - Generación de PDFs profesionales
-- Validación automática de datos
-- Gestión de items y totales
-- Diseño personalizado con logo de la empresa
+- Validación de datos en tiempo real
+- Cálculo automático de totales
+- Personalizable con logo y datos de la empresa
 
 ## Requisitos
 
@@ -18,8 +18,8 @@ Aplicación para generar presupuestos de manera rápida y profesional.
 ## Instalación
 
 ### Usuario Final
-1. Descargar el archivo ejecutable de la última versión en la sección "Releases"
-2. Ejecutar el archivo .exe
+1. Descargar el archivo ejecutable `mb_mecanica.exe` de la última versión
+2. Ejecutar el archivo
 3. No requiere instalación adicional
 
 ### Desarrollador
@@ -32,7 +32,7 @@ cd mb-mecanica
 2. Crear y activar entorno virtual:
 ```bash
 python -m venv venv
-venv\Scripts\activate  # En Windows
+venv\Scripts\activate  # Windows
 ```
 
 3. Instalar dependencias:
@@ -53,23 +53,19 @@ Para generar el ejecutable de Windows:
 pyinstaller --onefile --windowed --icon=logo.ico --add-data "logo.png;." generate_invoice_gui.py
 ```
 
+El ejecutable se generará en la carpeta `dist`.
+
 ## Uso
 
 1. Ingresar los datos del presupuesto
 2. Agregar items con sus cantidades y precios
 3. Hacer clic en "Generar PDF"
-4. El PDF se guardará en la misma carpeta con el nombre "presupuesto_YYYYMMDD_HHMMSS.pdf"
+4. El PDF se guardará en la misma carpeta del ejecutable
 
-## Estructura del Proyecto
+## Soporte
 
-```
-mb-mecanica/
-├── generate_invoice_gui.py    # Código principal
-├── logo.png                   # Logo de la empresa
-├── requirements.txt           # Dependencias
-└── README.md                  # Este archivo
-```
+Para reportar problemas o sugerir mejoras, por favor crear un issue en el repositorio.
 
 ## Licencia
 
-Este proyecto es privado y está reservado para uso exclusivo de MB Mecánica General. 
+Este proyecto está bajo la Licencia MIT. Ver el archivo `LICENSE` para más detalles. 
