@@ -151,8 +151,8 @@ class PresupuestoApp(QMainWindow):
         super().__init__()
         self.setWindowTitle("MB Mecánica General - Generador de Presupuestos")
         # Set window icon
-        if os.path.exists("logo_gui.ico"):
-            self.setWindowIcon(QIcon("logo_gui.ico"))
+        if os.path.exists("img/logo_gui.ico"):
+            self.setWindowIcon(QIcon("img/logo_gui.ico"))
         # Set fixed window size
         self.setFixedSize(1024, 768)  # Standard resolution that works well for forms
         self.setStyleSheet("""
@@ -256,7 +256,7 @@ class PresupuestoApp(QMainWindow):
         logo_layout = QVBoxLayout(logo_frame)
         logo_label = QLabel()
         try:
-            pixmap = QPixmap("logo_gui.png")
+            pixmap = QPixmap("img/logo_gui.png")
             scaled_pixmap = pixmap.scaled(150, 75,  # Smaller fixed size for logo
                                         Qt.AspectRatioMode.KeepAspectRatio, 
                                         Qt.TransformationMode.SmoothTransformation)
@@ -336,60 +336,108 @@ class PresupuestoApp(QMainWindow):
         costo_container.addWidget(self.item_costo)
         
         # Buttons container
-        buttons_container = QVBoxLayout()
-        buttons_container.setSpacing(0)
-        buttons_container.addSpacing(25)  # Espacio para alinear con los inputs
-        
-        buttons_layout = QHBoxLayout()
-        buttons_layout.setSpacing(10)  # Agregar espacio entre botones
+        buttons_container = QVBoxLayout()  # Layout vertical
+        buttons_container.setSpacing(15)  # Aumentar espacio entre botones
+        buttons_container.setContentsMargins(0, 10, 0, 10)  # Más margen arriba y abajo
         
         # Add button
         add_button = QPushButton("Agregar Item")
-        add_button.setMinimumHeight(30)
+        add_button.setFixedSize(120, 30)  # Tamaño fijo
         add_button.clicked.connect(self.add_item)
         add_button.setStyleSheet("""
             QPushButton {
                 background-color: #28A745;
                 color: white;
-                padding: 8px 15px;
                 border: none;
-                border-radius: 3px;
-                font-size: 12px;
+                border-radius: 4px;
+                font-size: 11px;
                 font-weight: bold;
+                text-align: center;
+                margin: 3px;
             }
             QPushButton:hover {
                 background-color: #218838;
             }
+            QPushButton:pressed {
+                background-color: #1e7e34;
+            }
         """)
         
         # Delete button
-        delete_button = QPushButton("Eliminar")
-        delete_button.setMinimumHeight(30)
+        delete_button = QPushButton("Eliminar Item")
+        delete_button.setFixedSize(120, 30)  # Tamaño fijo
+        delete_button.clicked.connect(self.delete_selected_item)
         delete_button.setStyleSheet("""
             QPushButton {
                 background-color: #DC3545;
                 color: white;
-                padding: 8px 15px;
                 border: none;
-                border-radius: 3px;
-                font-size: 12px;
+                border-radius: 4px;
+                font-size: 11px;
                 font-weight: bold;
+                text-align: center;
+                margin: 3px;
             }
             QPushButton:hover {
                 background-color: #C82333;
             }
+            QPushButton:pressed {
+                background-color: #bd2130;
+            }
         """)
-        delete_button.clicked.connect(self.delete_selected_item)
+
+        # New Client button
+        new_client_button = QPushButton("Nuevo Cliente")
+        new_client_button.setFixedSize(120, 30)  # Tamaño fijo
+        new_client_button.clicked.connect(self.clear_all_data)
+        new_client_button.setStyleSheet("""
+            QPushButton {
+                background-color: #007BFF;
+                color: white;
+                border: none;
+                border-radius: 4px;
+                font-size: 11px;
+                font-weight: bold;
+                text-align: center;
+                margin: 3px;
+            }
+            QPushButton:hover {
+                background-color: #0056B3;
+            }
+            QPushButton:pressed {
+                background-color: #004085;
+            }
+        """)
         
-        buttons_layout.addWidget(add_button)
-        buttons_layout.addWidget(delete_button)
-        buttons_container.addLayout(buttons_layout)
+        # Contenedor para alinear los botones con más espacio
+        button_alignment_container = QHBoxLayout()
+        button_alignment_container.addWidget(add_button)
+        button_alignment_container.addStretch()
+        buttons_container.addLayout(button_alignment_container)
+        
+        # Agregar espacio entre botones
+        buttons_container.addSpacing(5)
+        
+        button_alignment_container2 = QHBoxLayout()
+        button_alignment_container2.addWidget(delete_button)
+        button_alignment_container2.addStretch()
+        buttons_container.addLayout(button_alignment_container2)
+        
+        # Agregar espacio entre botones
+        buttons_container.addSpacing(5)
+        
+        button_alignment_container3 = QHBoxLayout()
+        button_alignment_container3.addWidget(new_client_button)
+        button_alignment_container3.addStretch()
+        buttons_container.addLayout(button_alignment_container3)
+        
+        buttons_container.addStretch()  # Espacio flexible al final
         
         # Add widgets to layout
         input_layout.addLayout(nombre_container)
         input_layout.addLayout(cantidad_container)
         input_layout.addLayout(costo_container)
-        input_layout.addLayout(buttons_container)
+        input_layout.addLayout(buttons_container)  # Agregar el contenedor de botones directamente
         input_layout.addStretch()
         
         items_layout.addWidget(input_container)
@@ -806,7 +854,7 @@ class PresupuestoApp(QMainWindow):
         
         # Crear tabla de encabezado con logo y datos de la empresa
         try:
-            logo = Image('logo.png', width=2*inch, height=1*inch)
+            logo = Image('img/logo.png', width=2*inch, height=1*inch)
             company_info = [
                 [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
                 [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
@@ -1046,6 +1094,62 @@ class PresupuestoApp(QMainWindow):
         finally:
             # Reconectar el evento
             self.items_table.cellChanged.connect(self.on_cell_changed)
+
+    def clear_all_data(self):
+        msg_box = QMessageBox()
+        msg_box.setIcon(QMessageBox.Icon.Question)
+        msg_box.setWindowTitle("Confirmar")
+        msg_box.setText("¿Está seguro que desea borrar todos los datos?")
+        msg_box.setInformativeText("Esta acción comenzará un nuevo presupuesto.")
+        msg_box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        msg_box.setDefaultButton(QMessageBox.StandardButton.No)
+        msg_box.setStyleSheet("""
+            QMessageBox {
+                background-color: white;
+                min-width: 400px;
+            }
+            QMessageBox QLabel {
+                color: black;
+                font-size: 12px;
+                min-height: 40px;
+                padding: 10px;
+            }
+            QMessageBox QPushButton {
+                background-color: #FF0000;
+                color: white;
+                min-width: 100px;
+                padding: 8px;
+                border-radius: 4px;
+                margin: 5px;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #CC0000;
+            }
+        """)
+        
+        reply = msg_box.exec()
+        
+        if reply == QMessageBox.StandardButton.Yes:
+            # Clear all input fields in the form
+            self.titulo_input.itemAt(1).widget().clear()
+            self.cliente_input.itemAt(1).widget().clear()
+            self.vehiculo_input.itemAt(1).widget().clear()
+            self.patente_input.itemAt(1).widget().clear()
+            self.kilometros_input.itemAt(1).widget().clear()
+            
+            # Clear item input fields
+            self.item_nombre.clear()
+            self.item_cantidad.clear()
+            self.item_costo.clear()
+            
+            # Clear items table
+            self.items_table.setRowCount(0)
+            self.items_list.clear()
+            
+            # Focus en el primer campo
+            self.titulo_input.itemAt(1).widget().setFocus()
+            
+            self.show_success_message("Éxito", "Todos los datos han sido borrados.")
 
 def main():
     app = QApplication(sys.argv)

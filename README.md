@@ -1,56 +1,40 @@
 # MB Mecánica General - Generador de Presupuestos
 
-Sistema de generación de presupuestos para MB Mecánica General, desarrollado en Python con PyQt6.
+Aplicación de escritorio para generar presupuestos para MB Mecánica General.
 
 ## Características
 
 - Interfaz gráfica intuitiva
-- Generación de presupuestos en PDF
-- Validación automática de datos
-- Soporte para múltiples items
-- Formato de patente automático (AB 123 CD o ABC 123)
-- Validación de fechas y números
+- Gestión de items con cálculo automático de totales
+- Generación de PDF profesional
+- Almacenamiento de presupuestos
 
 ## Requisitos
 
-- Python 3.8 o superior
-- PyQt6
-- ReportLab
-
-## Instalación
-
-1. Clona el repositorio:
-```bash
-git clone https://github.com/tuusuario/mb-mecanica-presupuestos.git
-cd mb-mecanica-presupuestos
-```
-
-2. Instala las dependencias:
-```bash
-pip install -r requirements.txt
-```
+- Windows 10 o superior
+- No requiere instalación adicional
 
 ## Uso
 
-Para ejecutar la aplicación:
+1. Descarga el archivo ejecutable desde la sección de releases
+2. Ejecuta el archivo `generate_invoice_gui.exe`
+3. Completa los datos del presupuesto
+4. Agrega los items necesarios
+5. Genera el PDF
 
-```bash
-python generate_invoice_gui.py
-```
+## Estructura de archivos
 
-## Descargar Ejecutable
-
-Puedes descargar el ejecutable precompilado para tu sistema operativo desde la sección de [Releases](https://github.com/tuusuario/mb-mecanica-presupuestos/releases).
+- `generate_invoice_gui.exe`: Ejecutable principal
+- `img/`: Directorio con imágenes necesarias
+- `Presupuestos/`: Directorio donde se guardan los PDF generados
 
 ## Desarrollo
 
-Para contribuir al proyecto:
+Para desarrollar o modificar el código:
 
-1. Haz un fork del repositorio
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+1. Clona el repositorio
+2. Instala las dependencias: `pip install -r requirements.txt`
+3. Ejecuta: `python generate_invoice_gui.py`
 
 ## Licencia
 
