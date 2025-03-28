@@ -59,7 +59,15 @@ jobs:
         pip install pillow>=10.0.0
         pip install pyinstaller==5.13.0
     
-    - name: Verify files exist
+    - name: Verify files exist (Windows)
+      if: runner.os == 'Windows'
+      run: |
+        dir
+        echo "Checking for required files..."
+        python -c "import os; missing = [f for f in ['logo.png', 'logo_gui.png', 'convert_to_ico.py', 'generate_invoice_gui.py'] if not os.path.exists(f)]; exit(1 if missing else 0)"
+
+    - name: Verify files exist (Unix)
+      if: runner.os != 'Windows'
       run: |
         ls -la
         echo "Checking for required files..."
@@ -72,16 +80,13 @@ jobs:
     
     - name: Convert PNG to ICO
       run: |
-        echo "Converting logo_gui.png to ICO format..."
-        python convert_to_ico.py
-        if [ ! -f "logo_gui.ico" ]; then
-          echo "Error: Failed to create logo_gui.ico"
-          exit 1
-        fi
+        python -c "from PIL import Image; img = Image.open('logo_gui.png'); img.save('logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
     
     - name: Create spec file
       run: |
         echo "# -*- mode: python ; coding: utf-8 -*-
+
+        import os
 
         block_cipher = None
 
@@ -122,7 +127,7 @@ jobs:
             target_arch=None,
             codesign_identity=None,
             entitlements_file=None,
-            icon='logo_gui.ico' if exists('logo_gui.ico') else None
+            icon='logo_gui.ico' if os.path.exists('logo_gui.ico') else None
         )" > mb-mecanica.spec
     
     - name: Build executable
@@ -131,7 +136,7 @@ jobs:
     
     - name: Create Presupuestos directory
       run: |
-        mkdir -p dist/Presupuestos
+        python -c "import os; os.makedirs('dist/Presupuestos', exist_ok=True)"
     
     - name: Upload artifact
       uses: actions/upload-artifact@v4
