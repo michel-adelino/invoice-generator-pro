@@ -189,7 +189,12 @@ jobs:
     - name: Build executable
       run: |
         # Limpiar cualquier build anterior
-        rm -rf build/ dist/
+        if [ "$RUNNER_OS" == "Windows" ]; then
+          if (Test-Path build) { Remove-Item -Recurse -Force build }
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+        else
+          rm -rf build/ dist/
+        fi
         pyinstaller --clean mb-mecanica.spec
     
     - name: Prepare final package
