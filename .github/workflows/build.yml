@@ -104,7 +104,7 @@ jobs:
         pyinstaller mb-mecanica.spec
     
     - name: Upload artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: mb-mecanica-${{ runner.os }}
         path: dist/${{ matrix.artifact_name }} 
