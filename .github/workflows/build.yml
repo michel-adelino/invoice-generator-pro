@@ -59,28 +59,28 @@ jobs:
         pip install pillow>=10.0.0
         pip install pyinstaller==5.13.0
     
-    - name: Verify files exist (Windows)
-      if: runner.os == 'Windows'
+    - name: Prepare directory structure
       run: |
-        dir
-        echo "Checking for required files..."
-        python -c "import os; missing = [f for f in ['logo.png', 'logo_gui.png', 'convert_to_ico.py', 'generate_invoice_gui.py'] if not os.path.exists(f)]; exit(1 if missing else 0)"
-
-    - name: Verify files exist (Unix)
-      if: runner.os != 'Windows'
-      run: |
-        ls -la
-        echo "Checking for required files..."
-        for file in logo.png logo_gui.png convert_to_ico.py generate_invoice_gui.py; do
-          if [ ! -f "$file" ]; then
-            echo "Error: $file not found"
-            exit 1
-          fi
-        done
+        python -c "
+        import os
+        import shutil
+        
+        # Crear estructura de directorios
+        os.makedirs('build_dir/img', exist_ok=True)
+        os.makedirs('build_dir/Presupuestos', exist_ok=True)
+        
+        # Copiar imágenes
+        shutil.copy('logo.png', 'build_dir/img/')
+        shutil.copy('logo_gui.png', 'build_dir/img/')
+        "
     
     - name: Convert PNG to ICO
       run: |
-        python -c "from PIL import Image; img = Image.open('logo_gui.png'); img.save('logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
+        python -c "
+        from PIL import Image
+        img = Image.open('logo_gui.png')
+        img.save('build_dir/img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])
+        "
     
     - name: Create spec file
       run: |
@@ -90,11 +90,24 @@ jobs:
 
         block_cipher = None
 
+        # Definir las rutas de los recursos
+        img_files = [
+            ('logo.png', 'img'),
+            ('logo_gui.png', 'img'),
+            ('logo_gui.ico', 'img')
+        ]
+
+        # Obtener la ruta absoluta del directorio actual
+        current_dir = os.path.abspath('build_dir')
+        
+        # Crear la lista de archivos de datos
+        datas = [(os.path.join(current_dir, 'img', f), 'img') for f, d in img_files]
+
         a = Analysis(
             ['generate_invoice_gui.py'],
-            pathex=[],
+            pathex=[current_dir],
             binaries=[],
-            datas=[('logo.png', '.'), ('logo_gui.png', '.'), ('logo_gui.ico', '.')],
+            datas=datas,
             hiddenimports=['PyQt6.QtCore', 'PyQt6.QtGui', 'PyQt6.QtWidgets'],
             hookspath=[],
             hooksconfig={},
@@ -127,21 +140,37 @@ jobs:
             target_arch=None,
             codesign_identity=None,
             entitlements_file=None,
-            icon='logo_gui.ico' if os.path.exists('logo_gui.ico') else None
+            icon=os.path.join(current_dir, 'img', 'logo_gui.ico')
         )" > mb-mecanica.spec
     
     - name: Build executable
       run: |
         pyinstaller mb-mecanica.spec
     
-    - name: Create Presupuestos directory
+    - name: Prepare final package
       run: |
-        python -c "import os; os.makedirs('dist/Presupuestos', exist_ok=True)"
+        python -c "
+        import os
+        import shutil
+        
+        # Crear directorio final
+        os.makedirs('final_package', exist_ok=True)
+        os.makedirs('final_package/img', exist_ok=True)
+        os.makedirs('final_package/Presupuestos', exist_ok=True)
+        
+        # Copiar ejecutable
+        if os.path.exists('dist/mb-mecanica.exe'):
+            shutil.copy('dist/mb-mecanica.exe', 'final_package/')
+        elif os.path.exists('dist/mb-mecanica'):
+            shutil.copy('dist/mb-mecanica', 'final_package/')
+            
+        # Copiar imágenes
+        shutil.copy('build_dir/img/logo.png', 'final_package/img/')
+        shutil.copy('build_dir/img/logo_gui.png', 'final_package/img/')
+        "
     
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: mb-mecanica-${{ runner.os }}
-        path: |
-          dist/mb-mecanica*
-          dist/Presupuestos/ 
+        path: final_package/ 
