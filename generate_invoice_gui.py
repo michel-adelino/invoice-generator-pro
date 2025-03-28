@@ -831,206 +831,229 @@ class PresupuestoApp(QMainWindow):
         return True
 
     def generate_pdf_file(self, data):
-        # Crear directorio Presupuestos si no existe
-        output_dir = "Presupuestos"
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
-        
-        # Generar nombre de archivo con fecha y hora
-        now = datetime.now()
-        filename = os.path.join(output_dir, f"presupuesto_{now.strftime('%Y%m%d_%H%M%S')}.pdf")
-        
-        doc = SimpleDocTemplate(
-            filename,
-            pagesize=letter,
-            rightMargin=36,
-            leftMargin=36,
-            topMargin=36,
-            bottomMargin=36
-        )
-        
-        styles = getSampleStyleSheet()
-        elements = []
-        
-        # Crear tabla de encabezado con logo y datos de la empresa
+        # Asegurarse de que el directorio Presupuestos exista
+        presupuestos_dir = "Presupuestos"
         try:
-            logo = Image('img/logo.png', width=2*inch, height=1*inch)
-            company_info = [
-                [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
-            ]
-            header_table = Table([[logo, Table(company_info, colWidths=[300])]], 
-                               colWidths=[144, 380])
-        except:
-            company_info = [
-                [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
-                [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
-            ]
-            header_table = Table([[None, Table(company_info, colWidths=[300])]], 
-                               colWidths=[144, 380])
+            if not os.path.exists(presupuestos_dir):
+                os.makedirs(presupuestos_dir, exist_ok=True)
+        except Exception as e:
+            # Si no se puede crear en la ruta actual, intentar en el directorio del usuario
+            user_home = os.path.expanduser("~")
+            presupuestos_dir = os.path.join(user_home, "Presupuestos")
+            try:
+                os.makedirs(presupuestos_dir, exist_ok=True)
+            except Exception as e:
+                self.show_error_message(
+                    "Error",
+                    "No se pudo crear el directorio de Presupuestos",
+                    f"Por favor, cree manualmente la carpeta 'Presupuestos' o ejecute el programa como administrador.\nDetalles: {str(e)}"
+                )
+                return None
 
-        header_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (0, 0), 'LEFT'),
-            ('ALIGN', (1, 0), (1, 0), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (1, 0), (1, 0), 30),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
-            ('TOPPADDING', (0, 0), (-1, -1), 3),
-        ]))
+        # Generar nombre de archivo único
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = os.path.join(presupuestos_dir, f"Presupuesto_{data['cliente']}_{timestamp}.pdf")
         
-        elements.append(header_table)
-        elements.append(Spacer(1, 20))
-
-        # Línea separadora
-        elements.append(Paragraph("<hr width='100%'/>", styles['Normal']))
-        elements.append(Spacer(1, 15))
-
-        # Información del presupuesto en formato de lista
-        info_style = ParagraphStyle(
-            'InfoStyle',
-            parent=styles['Normal'],
-            fontSize=11,
-            leading=14,
-            spaceAfter=8
-        )
-
-        # Crear un estilo para las etiquetas
-        label_style = """
-            <b><font color="#666666">%s:</font></b>
-        """
-
-        # Crear un estilo para los valores
-        value_style = """
-            <font color="#000000">%s</font>
-        """
-
-        # Crear dos columnas de información
-        left_column = [
-            [Paragraph(f"{label_style % 'FECHA'} {value_style % datetime.now().strftime('%d/%m/%Y')}", info_style)],
-            [Paragraph(f"{label_style % 'TÍTULO'} {value_style % data['titulo']}", info_style)],
-            [Paragraph(f"{label_style % 'CLIENTE'} {value_style % data['cliente']}", info_style)]
-        ]
-
-        right_column = [
-            [Paragraph(f"{label_style % 'VEHÍCULO'} {value_style % data['vehiculo']}", info_style)],
-            [Paragraph(f"{label_style % 'PATENTE'} {value_style % data['patente']}", info_style)],
-            [Paragraph(f"{label_style % 'KILÓMETROS'} {value_style % data['kilometros']}", info_style)]
-        ]
-
-        # Crear tabla con dos columnas
-        info_table = Table([[Table(left_column, colWidths=[250]), Table(right_column, colWidths=[250])]], 
-                         colWidths=[250, 250], spaceBefore=5)
-        info_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-            ('LEFTPADDING', (0, 0), (-1, -1), 0),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
-            ('TOPPADDING', (0, 0), (-1, -1), 2),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
-        ]))
-
-        elements.append(info_table)
-        elements.append(Spacer(1, 15))
-
-        # Línea separadora antes de los items
-        elements.append(Paragraph("<hr width='100%' color='#CCCCCC'/>", styles['Normal']))
-        elements.append(Spacer(1, 10))
-
-        # Título de items
-        elements.append(Paragraph("<para fontSize=12><b>DETALLE DE ITEMS</b></para>", styles['Normal']))
-        elements.append(Spacer(1, 8))
-
-        # Tabla de items
-        if data['items']:
-            items_data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]  # Encabezados
+        try:
+            # Crear el documento PDF
+            doc = SimpleDocTemplate(
+                filename,
+                pagesize=letter,
+                rightMargin=inch/2,
+                leftMargin=inch/2,
+                topMargin=inch/2,
+                bottomMargin=inch/2
+            )
             
-            # Agregar items
-            for item in data['items']:
-                items_data.append([
-                    item['nombre'],
-                    f"{item['cantidad']}",
-                    f"${item['costo']:,.2f}",
-                    f"${item['total']:,.2f}"
-                ])
+            styles = getSampleStyleSheet()
+            elements = []
             
-            # Calcular el total general
-            total_general = sum(item['total'] for item in data['items'])
-            
-            # Crear tabla de items
-            items_table = Table(items_data, colWidths=[250, 75, 100, 100])
-            items_table.setStyle(TableStyle([
-                ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
-                ('FONTSIZE', (0, 0), (-1, -1), 10),
-                ('BACKGROUND', (0, 0), (-1, 0), colors.black),
-                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-                ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
-                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-                ('FONTSIZE', (0, 0), (-1, 0), 10),
-                ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
-                ('TOPPADDING', (0, 0), (-1, 0), 6),
-                ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
-                ('ALIGN', (1, 1), (-1, -1), 'RIGHT'),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
-                ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.whitesmoke]),
+            # Crear tabla de encabezado con logo y datos de la empresa
+            try:
+                logo = Image('img/logo.png', width=2*inch, height=1*inch)
+                company_info = [
+                    [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
+                ]
+                header_table = Table([[logo, Table(company_info, colWidths=[300])]], 
+                                   colWidths=[144, 380])
+            except:
+                company_info = [
+                    [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
+                ]
+                header_table = Table([[None, Table(company_info, colWidths=[300])]], 
+                                   colWidths=[144, 380])
+
+            header_table.setStyle(TableStyle([
+                ('ALIGN', (0, 0), (0, 0), 'LEFT'),
+                ('ALIGN', (1, 0), (1, 0), 'LEFT'),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LEFTPADDING', (1, 0), (1, 0), 30),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
+                ('TOPPADDING', (0, 0), (-1, -1), 3),
             ]))
             
-            elements.append(items_table)
-            
-            # Tabla de total
+            elements.append(header_table)
+            elements.append(Spacer(1, 20))
+
+            # Línea separadora
+            elements.append(Paragraph("<hr width='100%'/>", styles['Normal']))
+            elements.append(Spacer(1, 15))
+
+            # Información del presupuesto en formato de lista
+            info_style = ParagraphStyle(
+                'InfoStyle',
+                parent=styles['Normal'],
+                fontSize=11,
+                leading=14,
+                spaceAfter=8
+            )
+
+            # Crear un estilo para las etiquetas
+            label_style = """
+                <b><font color="#666666">%s:</font></b>
+            """
+
+            # Crear un estilo para los valores
+            value_style = """
+                <font color="#000000">%s</font>
+            """
+
+            # Crear dos columnas de información
+            left_column = [
+                [Paragraph(f"{label_style % 'FECHA'} {value_style % datetime.now().strftime('%d/%m/%Y')}", info_style)],
+                [Paragraph(f"{label_style % 'TÍTULO'} {value_style % data['titulo']}", info_style)],
+                [Paragraph(f"{label_style % 'CLIENTE'} {value_style % data['cliente']}", info_style)]
+            ]
+
+            right_column = [
+                [Paragraph(f"{label_style % 'VEHÍCULO'} {value_style % data['vehiculo']}", info_style)],
+                [Paragraph(f"{label_style % 'PATENTE'} {value_style % data['patente']}", info_style)],
+                [Paragraph(f"{label_style % 'KILÓMETROS'} {value_style % data['kilometros']}", info_style)]
+            ]
+
+            # Crear tabla con dos columnas
+            info_table = Table([[Table(left_column, colWidths=[250]), Table(right_column, colWidths=[250])]], 
+                             colWidths=[250, 250], spaceBefore=5)
+            info_table.setStyle(TableStyle([
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                ('LEFTPADDING', (0, 0), (-1, -1), 0),
+                ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                ('TOPPADDING', (0, 0), (-1, -1), 2),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 2),
+            ]))
+
+            elements.append(info_table)
+            elements.append(Spacer(1, 15))
+
+            # Línea separadora antes de los items
+            elements.append(Paragraph("<hr width='100%' color='#CCCCCC'/>", styles['Normal']))
+            elements.append(Spacer(1, 10))
+
+            # Título de items
+            elements.append(Paragraph("<para fontSize=12><b>DETALLE DE ITEMS</b></para>", styles['Normal']))
             elements.append(Spacer(1, 8))
-            total_table = Table([['', '', 'Total General:', f"${total_general:,.2f}"]], 
-                              colWidths=[250, 75, 100, 100])
-            total_table.setStyle(TableStyle([
-                ('FONTNAME', (-2, -1), (-1, -1), 'Helvetica-Bold'),
-                ('FONTSIZE', (-2, -1), (-1, -1), 12),
-                ('ALIGN', (-2, -1), (-1, -1), 'RIGHT'),
-                ('LINEABOVE', (-2, -1), (-1, -1), 1, colors.black),
-            ]))
+
+            # Tabla de items
+            if data['items']:
+                items_data = [['Descripción', 'Cantidad', 'Precio Unit.', 'Total']]  # Encabezados
+                
+                # Agregar items
+                for item in data['items']:
+                    items_data.append([
+                        item['nombre'],
+                        f"{item['cantidad']}",
+                        f"${item['costo']:,.2f}",
+                        f"${item['total']:,.2f}"
+                    ])
+                
+                # Calcular el total general
+                total_general = sum(item['total'] for item in data['items'])
+                
+                # Crear tabla de items
+                items_table = Table(items_data, colWidths=[250, 75, 100, 100])
+                items_table.setStyle(TableStyle([
+                    ('FONTNAME', (0, 0), (-1, -1), 'Helvetica'),
+                    ('FONTSIZE', (0, 0), (-1, -1), 10),
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.black),
+                    ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+                    ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+                    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                    ('FONTSIZE', (0, 0), (-1, 0), 10),
+                    ('BOTTOMPADDING', (0, 0), (-1, 0), 6),
+                    ('TOPPADDING', (0, 0), (-1, 0), 6),
+                    ('TEXTCOLOR', (0, 1), (-1, -1), colors.black),
+                    ('ALIGN', (1, 1), (-1, -1), 'RIGHT'),
+                    ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+                    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.whitesmoke]),
+                ]))
+                
+                elements.append(items_table)
+                
+                # Tabla de total
+                elements.append(Spacer(1, 8))
+                total_table = Table([['', '', 'Total General:', f"${total_general:,.2f}"]], 
+                                  colWidths=[250, 75, 100, 100])
+                total_table.setStyle(TableStyle([
+                    ('FONTNAME', (-2, -1), (-1, -1), 'Helvetica-Bold'),
+                    ('FONTSIZE', (-2, -1), (-1, -1), 12),
+                    ('ALIGN', (-2, -1), (-1, -1), 'RIGHT'),
+                    ('LINEABOVE', (-2, -1), (-1, -1), 1, colors.black),
+                ]))
+                
+                elements.append(total_table)
             
-            elements.append(total_table)
-        
-        # Términos y condiciones
-        elements.append(Spacer(1, 20))
-        elements.append(Paragraph("<para fontSize=12><b>TÉRMINOS Y CONDICIONES</b></para>", styles['Normal']))
-        elements.append(Spacer(1, 8))
-        
-        # Lista de términos y condiciones
-        terms = [
-            "1. Este presupuesto tiene una validez de 10 días a partir de la fecha de emisión.",
-            "2. La forma de pago deberá ser acordada antes de comenzar el trabajo."
-        ]
-        
-        for term in terms:
-            elements.append(Paragraph(f"<para fontSize=9>{term}</para>", styles['Normal']))
-            elements.append(Spacer(1, 4))
+            # Términos y condiciones
+            elements.append(Spacer(1, 20))
+            elements.append(Paragraph("<para fontSize=12><b>TÉRMINOS Y CONDICIONES</b></para>", styles['Normal']))
+            elements.append(Spacer(1, 8))
+            
+            # Lista de términos y condiciones
+            terms = [
+                "1. Este presupuesto tiene una validez de 10 días a partir de la fecha de emisión.",
+                "2. La forma de pago deberá ser acordada antes de comenzar el trabajo."
+            ]
+            
+            for term in terms:
+                elements.append(Paragraph(f"<para fontSize=9>{term}</para>", styles['Normal']))
+                elements.append(Spacer(1, 4))
 
-        # Crear una clase para el pie de página fijo
-        class FooterCanvas:
-            def __init__(self, pdf_doc):
-                self.pdf_doc = pdf_doc
-                self.width = pdf_doc.pagesize[0] - pdf_doc.leftMargin - pdf_doc.rightMargin
-                self.height = pdf_doc.pagesize[1]
+            # Crear una clase para el pie de página fijo
+            class FooterCanvas:
+                def __init__(self, pdf_doc):
+                    self.pdf_doc = pdf_doc
+                    self.width = pdf_doc.pagesize[0] - pdf_doc.leftMargin - pdf_doc.rightMargin
+                    self.height = pdf_doc.pagesize[1]
 
-            def onPage(self, canvas, doc):
-                canvas.saveState()
-                # Configurar el mensaje de agradecimiento
-                canvas.setFont('Helvetica', 10)
-                message = "Gracias por confiar en MB Mecánica General"
-                # Calcular el ancho del texto para centrarlo
-                text_width = canvas.stringWidth(message, 'Helvetica', 10)
-                # Centrar el texto considerando los márgenes
-                x = doc.leftMargin + (self.width - text_width) / 2
-                # Colocar el mensaje cerca del borde inferior
-                canvas.drawString(x, 50, message)
-                canvas.restoreState()
+                def onPage(self, canvas, doc):
+                    canvas.saveState()
+                    # Configurar el mensaje de agradecimiento
+                    canvas.setFont('Helvetica', 10)
+                    message = "Gracias por confiar en MB Mecánica General"
+                    # Calcular el ancho del texto para centrarlo
+                    text_width = canvas.stringWidth(message, 'Helvetica', 10)
+                    # Centrar el texto considerando los márgenes
+                    x = doc.leftMargin + (self.width - text_width) / 2
+                    # Colocar el mensaje cerca del borde inferior
+                    canvas.drawString(x, 50, message)
+                    canvas.restoreState()
 
-        # Generar PDF con el pie de página personalizado
-        doc.build(elements, onFirstPage=FooterCanvas(doc).onPage, onLaterPages=FooterCanvas(doc).onPage)
-        return filename
+            # Generar PDF con el pie de página personalizado
+            doc.build(elements, onFirstPage=FooterCanvas(doc).onPage, onLaterPages=FooterCanvas(doc).onPage)
+            return filename
+        except Exception as e:
+            self.show_error_message(
+                "Error",
+                "Error al generar el PDF",
+                str(e)
+            )
+            return None
 
     def on_cell_changed(self, row, column):
         # Evitar recursión infinita
