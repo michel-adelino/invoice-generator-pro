@@ -33,6 +33,11 @@ jobs:
         pip install pyinstaller
         pip install PyQt6
         pip install reportlab
+        pip install pillow
+
+    - name: Convert PNG to ICO
+      run: |
+        python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
 
     - name: Build executable
       run: |
