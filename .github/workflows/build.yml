@@ -20,14 +20,12 @@ jobs:
         python-version: '3.10'
         cache: 'pip'
 
-    - name: Create img directory
-      run: mkdir img
-
-    - name: Copy images
+    - name: Verify directory structure
       run: |
-        copy logo.png img\logo.png
-        copy logo_gui.png img\logo_gui.png
-        copy logo_gui.ico img\logo_gui.ico
+        if (!(Test-Path -Path "img")) {
+            New-Item -ItemType Directory -Force -Path "img"
+        }
+        Get-ChildItem -Path "img"
 
     - name: Install dependencies
       run: |
