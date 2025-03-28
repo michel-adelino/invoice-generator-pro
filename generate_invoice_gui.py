@@ -145,6 +145,74 @@ class PhoneInput(QLineEdit):
         # Sobrescribir el método text() para devolver solo los números
         return ''.join(filter(str.isdigit, super().text()))
 
+class PatenteInput(QLineEdit):
+    def __init__(self):
+        super().__init__()
+        self.setPlaceholderText("AB 123 CD o ABC 123")
+        self.setToolTip("Ingrese la patente en formato AB 123 CD o ABC 123")
+        self.textChanged.connect(self.format_patente)
+        self.setMaxLength(8)  # Longitud máxima para el formato más largo
+        
+    def format_patente(self, text):
+        # Remover espacios y convertir a mayúsculas
+        text = text.replace(' ', '').upper()
+        
+        if len(text) > 0:
+            formatted = ""
+            # Si empieza con letras
+            if text[0].isalpha():
+                # Formato AB 123 CD
+                if len(text) <= 2:
+                    formatted = text
+                elif len(text) <= 5:
+                    formatted = f"{text[:2]} {text[2:]}"
+                elif len(text) <= 7:
+                    formatted = f"{text[:2]} {text[2:5]} {text[5:]}"
+                else:
+                    formatted = f"{text[:2]} {text[2:5]} {text[5:7]}"
+            else:
+                # Formato ABC 123
+                if len(text) <= 3:
+                    formatted = text
+                elif len(text) <= 6:
+                    formatted = f"{text[:3]} {text[3:]}"
+                else:
+                    formatted = f"{text[:3]} {text[3:6]}"
+            
+            # Actualizar el texto sin triggear el evento textChanged
+            self.blockSignals(True)
+            self.setText(formatted)
+            self.blockSignals(False)
+            
+            # Validar y cambiar el color de fondo
+            if self.validate_patente(formatted):
+                self.setStyleSheet("background-color: #FFFFFF;")
+            else:
+                self.setStyleSheet("background-color: #FFE0E0;")
+        else:
+            self.setStyleSheet("background-color: #FFE0E0;")
+    
+    def validate_patente(self, text):
+        # Remover espacios para la validación
+        text = text.replace(' ', '')
+        
+        # Validar formato AB 123 CD
+        if len(text) == 7 and text[:2].isalpha() and text[2:5].isdigit() and text[5:].isalpha():
+            return True
+            
+        # Validar formato ABC 123
+        if len(text) == 6 and text[:3].isalpha() and text[3:].isdigit():
+            return True
+            
+        return False
+    
+    def text(self):
+        # Devolver el texto solo si es una patente válida
+        current_text = super().text()
+        if self.validate_patente(current_text.replace(' ', '')):
+            return current_text
+        return ""
+
 class PresupuestoApp(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -281,12 +349,20 @@ class PresupuestoApp(QMainWindow):
         self.titulo_input = self.create_input_field("Título:")
         self.cliente_input = self.create_input_field("Cliente:")
         self.vehiculo_input = self.create_input_field("Vehículo:")
-        self.patente_input = self.create_input_field("Patente:")
+        
+        # Crear campo de patente personalizado
+        patente_layout = QHBoxLayout()
+        patente_label = QLabel("Patente:")
+        patente_label.setMinimumWidth(100)
+        self.patente_input = PatenteInput()
+        patente_layout.addWidget(patente_label)
+        patente_layout.addWidget(self.patente_input)
+        
         self.kilometros_input = self.create_input_field("Kilómetros:")
         self.kilometros_input.itemAt(1).widget().setValidator(QRegularExpressionValidator(QRegularExpression(r'[0-9]*')))
         
         for widget in [self.titulo_input, self.cliente_input, 
-                      self.vehiculo_input, self.patente_input, 
+                      self.vehiculo_input, patente_layout, 
                       self.kilometros_input]:
             presupuesto_layout.addLayout(widget)
         
