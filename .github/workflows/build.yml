@@ -190,8 +190,12 @@ jobs:
       run: |
         # Limpiar cualquier build anterior
         if [ "$RUNNER_OS" == "Windows" ]; then
-          if (Test-Path build) { Remove-Item -Recurse -Force build }
-          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          if [ -d "build" ]; then
+            rm -r -force build
+          fi
+          if [ -d "dist" ]; then
+            rm -r -force dist
+          fi
         else
           rm -rf build/ dist/
         fi
