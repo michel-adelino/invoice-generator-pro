@@ -2,7 +2,7 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                             QHBoxLayout, QLabel, QLineEdit, QPushButton, 
                             QTableWidget, QTableWidgetItem, QMessageBox, 
                             QFrame, QGroupBox, QGridLayout, QSizePolicy)
-from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator
+from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator, QIcon
 from PyQt6.QtCore import Qt, QRegularExpression
 import sys
 from datetime import datetime
@@ -11,6 +11,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image, Flowable
+import os
 
 class DateInput(QLineEdit):
     def __init__(self):
@@ -145,78 +146,13 @@ class PhoneInput(QLineEdit):
         # Sobrescribir el método text() para devolver solo los números
         return ''.join(filter(str.isdigit, super().text()))
 
-class PatenteInput(QLineEdit):
-    def __init__(self):
-        super().__init__()
-        self.setPlaceholderText("AB 123 CD o ABC 123")
-        self.setToolTip("Ingrese la patente en formato AB 123 CD o ABC 123")
-        self.textChanged.connect(self.format_patente)
-        self.setMaxLength(8)  # Longitud máxima para el formato más largo
-        
-    def format_patente(self, text):
-        # Remover espacios y convertir a mayúsculas
-        text = text.replace(' ', '').upper()
-        
-        if len(text) > 0:
-            formatted = ""
-            # Si empieza con letras
-            if text[0].isalpha():
-                # Formato AB 123 CD
-                if len(text) <= 2:
-                    formatted = text
-                elif len(text) <= 5:
-                    formatted = f"{text[:2]} {text[2:]}"
-                elif len(text) <= 7:
-                    formatted = f"{text[:2]} {text[2:5]} {text[5:]}"
-                else:
-                    formatted = f"{text[:2]} {text[2:5]} {text[5:7]}"
-            else:
-                # Formato ABC 123
-                if len(text) <= 3:
-                    formatted = text
-                elif len(text) <= 6:
-                    formatted = f"{text[:3]} {text[3:]}"
-                else:
-                    formatted = f"{text[:3]} {text[3:6]}"
-            
-            # Actualizar el texto sin triggear el evento textChanged
-            self.blockSignals(True)
-            self.setText(formatted)
-            self.blockSignals(False)
-            
-            # Validar y cambiar el color de fondo
-            if self.validate_patente(formatted):
-                self.setStyleSheet("background-color: #FFFFFF;")
-            else:
-                self.setStyleSheet("background-color: #FFE0E0;")
-        else:
-            self.setStyleSheet("background-color: #FFE0E0;")
-    
-    def validate_patente(self, text):
-        # Remover espacios para la validación
-        text = text.replace(' ', '')
-        
-        # Validar formato AB 123 CD
-        if len(text) == 7 and text[:2].isalpha() and text[2:5].isdigit() and text[5:].isalpha():
-            return True
-            
-        # Validar formato ABC 123
-        if len(text) == 6 and text[:3].isalpha() and text[3:].isdigit():
-            return True
-            
-        return False
-    
-    def text(self):
-        # Devolver el texto solo si es una patente válida
-        current_text = super().text()
-        if self.validate_patente(current_text.replace(' ', '')):
-            return current_text
-        return ""
-
 class PresupuestoApp(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("MB Mecánica General - Generador de Presupuestos")
+        # Set window icon
+        if os.path.exists("logo_gui.ico"):
+            self.setWindowIcon(QIcon("logo_gui.ico"))
         # Set fixed window size
         self.setFixedSize(1024, 768)  # Standard resolution that works well for forms
         self.setStyleSheet("""
@@ -349,20 +285,12 @@ class PresupuestoApp(QMainWindow):
         self.titulo_input = self.create_input_field("Título:")
         self.cliente_input = self.create_input_field("Cliente:")
         self.vehiculo_input = self.create_input_field("Vehículo:")
-        
-        # Crear campo de patente personalizado
-        patente_layout = QHBoxLayout()
-        patente_label = QLabel("Patente:")
-        patente_label.setMinimumWidth(100)
-        self.patente_input = PatenteInput()
-        patente_layout.addWidget(patente_label)
-        patente_layout.addWidget(self.patente_input)
-        
+        self.patente_input = self.create_input_field("Patente:")
         self.kilometros_input = self.create_input_field("Kilómetros:")
         self.kilometros_input.itemAt(1).widget().setValidator(QRegularExpressionValidator(QRegularExpression(r'[0-9]*')))
         
         for widget in [self.titulo_input, self.cliente_input, 
-                      self.vehiculo_input, patente_layout, 
+                      self.vehiculo_input, self.patente_input, 
                       self.kilometros_input]:
             presupuesto_layout.addLayout(widget)
         
@@ -402,6 +330,8 @@ class PresupuestoApp(QMainWindow):
         costo_label = QLabel("Costo Unit.:")
         costo_label.setMinimumWidth(100)
         self.item_costo = QLineEdit()
+        # Validador para números decimales positivos
+        self.item_costo.setValidator(QRegularExpressionValidator(QRegularExpression(r'[0-9]*\.?[0-9]+')))
         costo_container.addWidget(costo_label)
         costo_container.addWidget(self.item_costo)
         
@@ -671,8 +601,9 @@ class PresupuestoApp(QMainWindow):
                 self.item_nombre.setFocus()
                 return
 
+            cantidad_text = self.item_cantidad.text().strip()
             try:
-                cantidad = int(self.item_cantidad.text())
+                cantidad = int(cantidad_text)
                 if cantidad <= 0:
                     raise ValueError("La cantidad debe ser mayor a 0")
             except ValueError:
@@ -683,8 +614,11 @@ class PresupuestoApp(QMainWindow):
                 self.item_cantidad.setFocus()
                 return
 
+            costo_text = self.item_costo.text().strip()
             try:
-                costo = float(self.item_costo.text().replace('$', '').replace(',', ''))
+                # Remover cualquier formato de moneda y separadores de miles
+                costo_text = costo_text.replace('$', '').replace(',', '').strip()
+                costo = float(costo_text)
                 if costo <= 0:
                     raise ValueError("El costo debe ser mayor a 0")
             except ValueError:
@@ -703,8 +637,6 @@ class PresupuestoApp(QMainWindow):
                 'costo': costo,
                 'total': total
             }
-            
-            self.items_list.append(item)
             
             # Desconectar temporalmente el evento cellChanged
             self.items_table.cellChanged.disconnect(self.on_cell_changed)
@@ -733,7 +665,10 @@ class PresupuestoApp(QMainWindow):
                 self.items_table.setItem(row, 2, costo_item)
                 self.items_table.setItem(row, 3, total_item)
                 
-                # Clear inputs
+                # Agregar el item a la lista solo si se agregó exitosamente a la tabla
+                self.items_list.append(item)
+                
+                # Clear inputs solo si el item se agregó exitosamente
                 self.item_nombre.clear()
                 self.item_cantidad.clear()
                 self.item_costo.clear()
@@ -750,8 +685,6 @@ class PresupuestoApp(QMainWindow):
                     "Error al agregar el item a la tabla",
                     f"Detalles: {str(e)}"
                 )
-                # Remover el item de la lista si falló al agregarlo a la tabla
-                self.items_list.pop()
             
         except Exception as e:
             self.show_error_message(
@@ -850,9 +783,14 @@ class PresupuestoApp(QMainWindow):
         return True
 
     def generate_pdf_file(self, data):
+        # Crear directorio Presupuestos si no existe
+        output_dir = "Presupuestos"
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+        
         # Generar nombre de archivo con fecha y hora
         now = datetime.now()
-        filename = f"presupuesto_{now.strftime('%Y%m%d_%H%M%S')}.pdf"
+        filename = os.path.join(output_dir, f"presupuesto_{now.strftime('%Y%m%d_%H%M%S')}.pdf")
         
         doc = SimpleDocTemplate(
             filename,
