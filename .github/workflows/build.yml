@@ -33,6 +33,10 @@ jobs:
         }
         Get-ChildItem -Path "img"
 
+    - name: Convert PNG to ICO
+      run: |
+        python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
+
     - name: Build executable
       run: |
         pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" generate_invoice_gui.py
