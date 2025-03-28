@@ -59,9 +59,25 @@ jobs:
         pip install pillow>=10.0.0
         pip install pyinstaller==5.13.0
     
+    - name: Verify files exist
+      run: |
+        ls -la
+        echo "Checking for required files..."
+        for file in logo.png logo_gui.png convert_to_ico.py generate_invoice_gui.py; do
+          if [ ! -f "$file" ]; then
+            echo "Error: $file not found"
+            exit 1
+          fi
+        done
+    
     - name: Convert PNG to ICO
       run: |
+        echo "Converting logo_gui.png to ICO format..."
         python convert_to_ico.py
+        if [ ! -f "logo_gui.ico" ]; then
+          echo "Error: Failed to create logo_gui.ico"
+          exit 1
+        fi
     
     - name: Create spec file
       run: |
@@ -106,7 +122,7 @@ jobs:
             target_arch=None,
             codesign_identity=None,
             entitlements_file=None,
-            icon='logo_gui.ico'
+            icon='logo_gui.ico' if exists('logo_gui.ico') else None
         )" > mb-mecanica.spec
     
     - name: Build executable
