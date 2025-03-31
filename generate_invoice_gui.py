@@ -366,7 +366,7 @@ class PresupuestoApp(QMainWindow):
         # Delete button
         delete_button = QPushButton("Eliminar Item")
         delete_button.setFixedSize(120, 30)  # Tamaño fijo
-        delete_button.clicked.connect(self.delete_selected_item)
+        delete_button.clicked.connect(self.delete_item)
         delete_button.setStyleSheet("""
             QPushButton {
                 background-color: #DC3545;
@@ -620,18 +620,40 @@ class PresupuestoApp(QMainWindow):
         """)
         success_msg.exec()
 
-    def delete_selected_item(self):
+    def delete_item(self):
         current_row = self.items_table.currentRow()
         if current_row >= 0:
-            try:
-                self.items_list.pop(current_row)
+            msg_box = QMessageBox()
+            msg_box.setIcon(QMessageBox.Icon.Question)
+            msg_box.setWindowTitle("Confirmar")
+            msg_box.setText("¿Está seguro que desea eliminar este item?")
+            msg_box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            msg_box.setDefaultButton(QMessageBox.StandardButton.No)
+            msg_box.setStyleSheet("""
+                QMessageBox {
+                    background-color: white;
+                }
+                QMessageBox QLabel {
+                    color: black;
+                    font-size: 12px;
+                }
+                QMessageBox QPushButton {
+                    background-color: #FF0000;
+                    color: white;
+                    min-width: 80px;
+                    padding: 6px;
+                }
+                QMessageBox QPushButton:hover {
+                    background-color: #CC0000;
+                }
+            """)
+            
+            reply = msg_box.exec()
+            
+            if reply == QMessageBox.StandardButton.Yes:
                 self.items_table.removeRow(current_row)
-            except Exception as e:
-                self.show_error_message(
-                    "Error",
-                    "Error al eliminar el item",
-                    f"Detalles: {str(e)}"
-                )
+                self.items_list.pop(current_row)
+                self.show_success_message("Éxito", "Item eliminado correctamente")
         else:
             self.show_warning_message(
                 "Selección Requerida",
@@ -639,110 +661,95 @@ class PresupuestoApp(QMainWindow):
             )
 
     def add_item(self):
-        try:
-            nombre = self.item_nombre.text().strip()
-            if not nombre:
-                self.show_warning_message(
-                    "Campo Requerido",
-                    "Por favor ingrese el nombre del item"
-                )
-                self.item_nombre.setFocus()
-                return
-
-            cantidad_text = self.item_cantidad.text().strip()
-            try:
-                cantidad = int(cantidad_text)
-                if cantidad <= 0:
-                    raise ValueError("La cantidad debe ser mayor a 0")
-            except ValueError:
-                self.show_warning_message(
-                    "Cantidad Inválida",
-                    "Por favor ingrese un número entero positivo para la cantidad"
-                )
-                self.item_cantidad.setFocus()
-                return
-
-            costo_text = self.item_costo.text().strip()
-            try:
-                # Remover cualquier formato de moneda y separadores de miles
-                costo_text = costo_text.replace('$', '').replace(',', '').strip()
-                costo = float(costo_text)
-                if costo <= 0:
-                    raise ValueError("El costo debe ser mayor a 0")
-            except ValueError:
-                self.show_warning_message(
-                    "Costo Inválido",
-                    "Por favor ingrese un valor numérico válido para el costo"
-                )
-                self.item_costo.setFocus()
-                return
-
-            total = cantidad * costo
-            
-            item = {
-                'nombre': nombre,
-                'cantidad': cantidad,
-                'costo': costo,
-                'total': total
-            }
-            
-            # Desconectar temporalmente el evento cellChanged
-            self.items_table.cellChanged.disconnect(self.on_cell_changed)
-            
-            try:
-                row = self.items_table.rowCount()
-                self.items_table.insertRow(row)
-                
-                # Create and configure items
-                nombre_item = QTableWidgetItem(nombre)
-                cantidad_item = QTableWidgetItem(f"{cantidad}")
-                costo_item = QTableWidgetItem(f"${costo:,.2f}")
-                total_item = QTableWidgetItem(f"${total:,.2f}")
-                
-                # Align numbers to the right
-                cantidad_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                costo_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                
-                # Make total column read-only
-                total_item.setFlags(total_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
-                
-                # Set items in table
-                self.items_table.setItem(row, 0, nombre_item)
-                self.items_table.setItem(row, 1, cantidad_item)
-                self.items_table.setItem(row, 2, costo_item)
-                self.items_table.setItem(row, 3, total_item)
-                
-                # Agregar el item a la lista solo si se agregó exitosamente a la tabla
-                self.items_list.append(item)
-                
-                # Clear inputs solo si el item se agregó exitosamente
-                self.item_nombre.clear()
-                self.item_cantidad.clear()
-                self.item_costo.clear()
-                
-                # Focus on nombre field for next item
-                self.item_nombre.setFocus()
-                
-                # Scroll to the new item
-                self.items_table.scrollToItem(nombre_item)
-                
-            except Exception as e:
-                self.show_error_message(
-                    "Error",
-                    "Error al agregar el item a la tabla",
-                    f"Detalles: {str(e)}"
-                )
-            
-        except Exception as e:
-            self.show_error_message(
-                "Error",
-                "Error inesperado al agregar el item",
-                f"Detalles: {str(e)}"
+        # Validar que todos los campos estén completos
+        nombre = self.item_nombre.text().strip()
+        cantidad_text = self.item_cantidad.text().strip()
+        costo_text = self.item_costo.text().strip().replace('$', '').replace(',', '')
+        
+        # Validar nombre
+        if not nombre:
+            self.show_warning_message(
+                "Campo Requerido",
+                "Por favor ingrese el nombre del item"
             )
-        finally:
-            # Reconectar el evento cellChanged
-            self.items_table.cellChanged.connect(self.on_cell_changed)
+            self.item_nombre.setFocus()
+            return
+        
+        # Validar cantidad
+        try:
+            cantidad = int(cantidad_text)
+            if cantidad <= 0:
+                raise ValueError("La cantidad debe ser mayor a 0")
+        except (ValueError, TypeError):
+            self.show_warning_message(
+                "Cantidad Inválida",
+                "Por favor ingrese una cantidad válida (número entero mayor a 0)"
+            )
+            self.item_cantidad.setFocus()
+            return
+        
+        # Validar costo
+        try:
+            costo = float(costo_text)
+            if costo <= 0:
+                raise ValueError("El costo debe ser mayor a 0")
+        except (ValueError, TypeError):
+            self.show_warning_message(
+                "Costo Inválido",
+                "Por favor ingrese un costo válido (número mayor a 0)"
+            )
+            self.item_costo.setFocus()
+            return
+        
+        # Calcular el total
+        total = cantidad * costo
+        
+        # Crear el nuevo item
+        new_item = {
+            'nombre': nombre,
+            'cantidad': cantidad,
+            'costo': costo,
+            'total': total
+        }
+        
+        # Agregar a la lista de items
+        self.items_list.append(new_item)
+        
+        # Actualizar la tabla
+        row = self.items_table.rowCount()
+        self.items_table.insertRow(row)
+        
+        # Agregar los datos a la tabla
+        nombre_item = QTableWidgetItem(nombre)
+        cantidad_item = QTableWidgetItem(str(cantidad))
+        costo_item = QTableWidgetItem(f"${costo:,.2f}")
+        total_item = QTableWidgetItem(f"${total:,.2f}")
+        
+        # Alinear los números a la derecha
+        cantidad_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        costo_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        total_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        
+        # Hacer que solo cantidad y costo sean editables
+        nombre_item.setFlags(nombre_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+        total_item.setFlags(total_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+        
+        # Establecer los items en la tabla
+        self.items_table.setItem(row, 0, nombre_item)
+        self.items_table.setItem(row, 1, cantidad_item)
+        self.items_table.setItem(row, 2, costo_item)
+        self.items_table.setItem(row, 3, total_item)
+        
+        # Limpiar los campos de entrada
+        self.item_nombre.clear()
+        self.item_cantidad.clear()
+        self.item_costo.clear()
+        
+        # Enfocar el campo de nombre para el siguiente item
+        self.item_nombre.setFocus()
+        
+        # Mostrar mensaje de éxito
+        self.show_success_message("Éxito", "Item agregado correctamente")
 
     def generate_pdf(self):
         # Validar campos obligatorios antes de generar PDF
@@ -1062,9 +1069,16 @@ class PresupuestoApp(QMainWindow):
         try:
             # Procesar cambios en cantidad o precio
             if column in [1, 2]:  # Columnas de cantidad o precio
+                # Obtener el item de la tabla
+                cantidad_item = self.items_table.item(row, 1)
+                costo_item = self.items_table.item(row, 2)
+                
+                if cantidad_item is None or costo_item is None:
+                    return
+                
                 # Obtener y validar cantidad
                 try:
-                    cantidad = int(self.items_table.item(row, 1).text())
+                    cantidad = int(cantidad_item.text())
                     if cantidad <= 0:
                         raise ValueError("La cantidad debe ser mayor a 0")
                 except ValueError:
@@ -1072,12 +1086,12 @@ class PresupuestoApp(QMainWindow):
                         "Cantidad Inválida",
                         "La cantidad debe ser un número entero positivo"
                     )
-                    self.items_table.item(row, 1).setText(str(self.items_list[row]['cantidad']))
+                    cantidad_item.setText(str(self.items_list[row]['cantidad']))
                     return
                 
                 # Obtener y validar precio
                 try:
-                    costo_text = self.items_table.item(row, 2).text().replace('$', '').replace(',', '')
+                    costo_text = costo_item.text().replace('$', '').replace(',', '')
                     costo = float(costo_text)
                     if costo <= 0:
                         raise ValueError("El costo debe ser mayor a 0")
@@ -1086,9 +1100,10 @@ class PresupuestoApp(QMainWindow):
                         "Costo Inválido",
                         "El costo debe ser un número válido mayor a 0"
                     )
-                    self.items_table.item(row, 2).setText(f"${self.items_list[row]['costo']:,.2f}")
+                    costo_item.setText(f"${self.items_list[row]['costo']:,.2f}")
                     return
                 
+                # Calcular el total
                 total = cantidad * costo
                 
                 # Actualizar el total en la tabla
@@ -1101,6 +1116,9 @@ class PresupuestoApp(QMainWindow):
                 self.items_list[row]['cantidad'] = cantidad
                 self.items_list[row]['costo'] = costo
                 self.items_list[row]['total'] = total
+                
+                # Formatear el costo con el formato de moneda
+                costo_item.setText(f"${costo:,.2f}")
                 
         except Exception as e:
             self.show_error_message(
