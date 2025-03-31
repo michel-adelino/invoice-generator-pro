@@ -25,22 +25,50 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pyinstaller
+        pip install pillow
+        pip list
 
     - name: Verify directory structure
       run: |
         mkdir -p img
         ls -la img
+        ls -la
 
     - name: Convert PNG to ICO
       run: |
         python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
+        ls -l img/logo_gui.ico
 
     - name: Build executable
       run: |
-        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img:img" generate_invoice_gui.py
+        # Limpiar directorios anteriores
+        rm -rf build dist *.spec
+        
+        # Construir el ejecutable con más opciones de depuración
+        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img:img" --clean --noconfirm --debug all generate_invoice_gui.py
+        
+        # Verificar el contenido del directorio dist
+        echo "Contenido del directorio dist:"
+        ls -la dist
+        
+        # Verificar el contenido del directorio build
+        echo "Contenido del directorio build:"
+        ls -la build
+
+    - name: Verify executable
+      run: |
+        if [ ! -f "dist/generate_invoice_gui" ]; then
+            echo "Error: No se encontró el ejecutable en el directorio dist"
+            echo "Contenido del directorio dist:"
+            ls -la dist
+            exit 1
+        fi
+        echo "Ejecutable encontrado:"
+        ls -l dist/generate_invoice_gui
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: MB-Mecanica-Presupuestos-macOS
-        path: dist/generate_invoice_gui 
+        path: dist/generate_invoice_gui
+        retention-days: 7 

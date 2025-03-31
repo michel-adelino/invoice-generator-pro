@@ -26,6 +26,7 @@ jobs:
         pip install -r requirements.txt
         pip install pyinstaller
         pip install pillow
+        pip list
 
     - name: Verify directory structure
       run: |
@@ -33,20 +34,40 @@ jobs:
             New-Item -ItemType Directory -Force -Path "img"
         }
         Get-ChildItem -Path "img"
+        Get-ChildItem -Path "."
 
     - name: Convert PNG to ICO
       run: |
         python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
+        Get-Item "img/logo_gui.ico"
 
     - name: Build executable
       run: |
-        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" --clean --noconfirm generate_invoice_gui.py
+        # Limpiar directorios anteriores
+        if (Test-Path -Path "build") { Remove-Item -Path "build" -Recurse -Force }
+        if (Test-Path -Path "dist") { Remove-Item -Path "dist" -Recurse -Force }
+        if (Test-Path -Path "*.spec") { Remove-Item -Path "*.spec" -Force }
+        
+        # Construir el ejecutable con más opciones de depuración
+        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" --clean --noconfirm --debug all generate_invoice_gui.py
+        
+        # Verificar el contenido del directorio dist
+        Write-Host "Contenido del directorio dist:"
+        Get-ChildItem -Path "dist" -Recurse
+        
+        # Verificar el contenido del directorio build
+        Write-Host "Contenido del directorio build:"
+        Get-ChildItem -Path "build" -Recurse
 
     - name: Verify executable
       run: |
         if (!(Test-Path -Path "dist/generate_invoice_gui.exe")) {
+            Write-Host "Error: No se encontró el ejecutable en el directorio dist"
+            Write-Host "Contenido del directorio dist:"
+            Get-ChildItem -Path "dist" -Recurse
             throw "Executable not found in dist directory"
         }
+        Write-Host "Ejecutable encontrado:"
         Get-Item "dist/generate_invoice_gui.exe"
 
     - name: Upload artifact
