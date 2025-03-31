@@ -1,4 +1,4 @@
-name: Build Executable
+name: Build Executable Windows
 
 on:
   push:
@@ -25,6 +25,7 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pyinstaller
+        pip install pillow
 
     - name: Verify directory structure
       run: |
@@ -39,10 +40,18 @@ jobs:
 
     - name: Build executable
       run: |
-        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" generate_invoice_gui.py
+        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" --clean --noconfirm generate_invoice_gui.py
+
+    - name: Verify executable
+      run: |
+        if (!(Test-Path -Path "dist/generate_invoice_gui.exe")) {
+            throw "Executable not found in dist directory"
+        }
+        Get-Item "dist/generate_invoice_gui.exe"
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
-        name: MB-Mecanica-Presupuestos
-        path: dist/generate_invoice_gui.exe 
+        name: MB-Mecanica-Presupuestos-Windows
+        path: dist/generate_invoice_gui.exe
+        retention-days: 7 
