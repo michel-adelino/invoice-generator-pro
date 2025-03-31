@@ -809,6 +809,14 @@ class PresupuestoApp(QMainWindow):
         
         # Mostrar mensaje de éxito
         self.show_success_message("Éxito", "Item agregado correctamente")
+        
+        # Limpiar los campos de entrada
+        self.item_nombre.clear()
+        self.item_cantidad.clear()
+        self.item_costo.clear()
+        
+        # Poner el foco en el campo de nombre
+        self.item_nombre.setFocus()
 
     def generate_pdf(self):
         # Validar campos obligatorios antes de generar PDF
