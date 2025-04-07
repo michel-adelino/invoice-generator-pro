@@ -1,4 +1,4 @@
-name: Build Executable Windows
+name: Build Executables
 
 on:
   push:
@@ -8,71 +8,70 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
-
+    
     steps:
-    - uses: actions/checkout@v4
-
+    - uses: actions/checkout@v2
+    
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v2
       with:
-        python-version: '3.10'
-        cache: 'pip'
-
+        python-version: '3.11'
+    
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pyinstaller
-        pip install pillow
-        pip list
-
-    - name: Verify directory structure
+    
+    - name: Create img directory and copy resources
       run: |
-        if (!(Test-Path -Path "img")) {
-            New-Item -ItemType Directory -Force -Path "img"
-        }
-        Get-ChildItem -Path "img"
-        Get-ChildItem -Path "."
-
-    - name: Convert PNG to ICO
+        mkdir img
+        copy resources\logo.png img\
+        copy resources\logo_gui.png img\
+        copy resources\logo_gui.ico img\
+    
+    - name: Build with PyInstaller
       run: |
-        python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
-        Get-Item "img/logo_gui.ico"
-
-    - name: Build executable
-      run: |
-        # Limpiar directorios anteriores
-        if (Test-Path -Path "build") { Remove-Item -Path "build" -Recurse -Force }
-        if (Test-Path -Path "dist") { Remove-Item -Path "dist" -Recurse -Force }
-        if (Test-Path -Path "*.spec") { Remove-Item -Path "*.spec" -Force }
-        
-        # Construir el ejecutable con más opciones de depuración
-        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img;img" --clean --noconfirm --debug all generate_invoice_gui.py
-        
-        # Verificar el contenido del directorio dist
-        Write-Host "Contenido del directorio dist:"
-        Get-ChildItem -Path "dist" -Recurse
-        
-        # Verificar el contenido del directorio build
-        Write-Host "Contenido del directorio build:"
-        Get-ChildItem -Path "build" -Recurse
-
-    - name: Verify executable
-      run: |
-        if (!(Test-Path -Path "dist/generate_invoice_gui.exe")) {
-            Write-Host "Error: No se encontró el ejecutable en el directorio dist"
-            Write-Host "Contenido del directorio dist:"
-            Get-ChildItem -Path "dist" -Recurse
-            throw "Executable not found in dist directory"
-        }
-        Write-Host "Ejecutable encontrado:"
-        Get-Item "dist/generate_invoice_gui.exe"
-
-    - name: Upload artifact
-      uses: actions/upload-artifact@v4
+        pyinstaller --name="MB Mecanica - Presupuestos" --windowed --icon=img/logo_gui.ico --add-data="img;img" generate_invoice_gui.py
+    
+    - name: Upload Windows artifact
+      uses: actions/upload-artifact@v2
       with:
         name: MB-Mecanica-Presupuestos-Windows
-        path: dist/generate_invoice_gui.exe
-        retention-days: 7 
+        path: dist/
+
+  build-macos:
+    runs-on: macos-latest
+    
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Set up Python
+      uses: actions/setup-python@v2
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pyinstaller
+    
+    - name: Create img directory and copy resources
+      run: |
+        mkdir -p img
+        cp resources/logo.png img/
+        cp resources/logo_gui.png img/
+        cp resources/logo_gui.ico img/
+    
+    - name: Build with PyInstaller
+      run: |
+        pyinstaller --name="MB Mecanica - Presupuestos" --windowed --icon=img/logo_gui.ico --add-data="img:img" generate_invoice_gui.py
+    
+    - name: Upload macOS artifact
+      uses: actions/upload-artifact@v2
+      with:
+        name: MB-Mecanica-Presupuestos-macOS
+        path: dist/ 

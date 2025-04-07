@@ -1,7 +1,8 @@
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                             QHBoxLayout, QLabel, QLineEdit, QPushButton, 
                             QTableWidget, QTableWidgetItem, QMessageBox, 
-                            QFrame, QGroupBox, QGridLayout, QSizePolicy)
+                            QFrame, QGroupBox, QGridLayout, QSizePolicy, 
+                            QScrollArea)
 from PyQt6.QtGui import QPixmap, QFont, QRegularExpressionValidator, QIcon, QColor
 from PyQt6.QtCore import Qt, QRegularExpression
 import sys
@@ -155,15 +156,29 @@ class PresupuestoApp(QMainWindow):
         # Set window icon
         if os.path.exists("img/logo_gui.ico"):
             self.setWindowIcon(QIcon("img/logo_gui.ico"))
-        # Set fixed window size
-        self.setFixedSize(800, 600)  # Standard resolution that works well for forms
+        
+        # Configurar la ventana para que sea redimensionable
+        self.setMinimumSize(1024, 768)  # Tamaño mínimo aumentado
+        self.showMaximized()  # Mostrar maximizada por defecto
+        
+        # Configurar el estilo base
         self.setStyleSheet("""
             QMainWindow {
                 background-color: #000000;
             }
+            QWidget {
+                background-color: #000000;
+            }
+            QScrollArea {
+                background-color: #000000;
+                border: none;
+            }
+            QScrollArea > QWidget > QWidget {
+                background-color: #000000;
+            }
             QLabel {
                 color: white;
-                font-size: 12px;
+                font-size: 14px;
                 min-width: 100px;
             }
             QMessageBox {
@@ -171,13 +186,14 @@ class PresupuestoApp(QMainWindow):
             }
             QMessageBox QLabel {
                 color: #000000;
-                font-size: 12px;
+                font-size: 14px;
             }
             QMessageBox QPushButton {
                 background-color: #FF0000;
                 color: white;
                 min-width: 65px;
                 padding: 6px;
+                font-size: 14px;
             }
             QGroupBox {
                 color: white;
@@ -185,6 +201,7 @@ class PresupuestoApp(QMainWindow):
                 margin-top: 2ex;
                 padding-top: 15px;
                 padding: 20px;
+                background-color: #000000;
             }
             QGroupBox::title {
                 color: #FF0000;
@@ -192,7 +209,7 @@ class PresupuestoApp(QMainWindow):
                 subcontrol-position: top left;
                 padding: 0 5px;
                 margin-top: 10px;
-                font-size: 16px;
+                font-size: 18px;
                 font-weight: bold;
             }
             QPushButton {
@@ -201,7 +218,7 @@ class PresupuestoApp(QMainWindow):
                 padding: 8px 15px;
                 border: none;
                 border-radius: 3px;
-                font-size: 12px;
+                font-size: 14px;
                 font-weight: bold;
             }
             QPushButton:hover {
@@ -213,7 +230,7 @@ class PresupuestoApp(QMainWindow):
                 border-radius: 3px;
                 background-color: #FFFFFF;
                 color: #000000;
-                font-size: 12px;
+                font-size: 14px;
                 min-width: 200px;
             }
             QTableWidget {
@@ -222,24 +239,73 @@ class PresupuestoApp(QMainWindow):
                 margin-top: 10px;
                 margin-bottom: 20px;
                 gridline-color: #CCCCCC;
+                font-size: 14px;
             }
             QTableWidget::item {
-                padding: 4px;
+                padding: 6px;
                 color: #000000;
                 border-bottom: 1px solid #CCCCCC;
             }
             QHeaderView::section {
                 background-color: #FF0000;
                 color: white;
-                padding: 4px;
+                padding: 8px;
                 border: none;
-                font-size: 12px;
+                font-size: 14px;
                 font-weight: bold;
                 text-align: center;
             }
             QTableWidget QTableCornerButton::section {
                 background-color: #FF0000;
                 border: none;
+            }
+            QScrollBar:vertical {
+                border: none;
+                background-color: #000000;
+                width: 10px;
+                margin: 0px;
+            }
+            QScrollBar::handle:vertical {
+                background-color: #FF0000;
+                min-height: 20px;
+                border-radius: 5px;
+            }
+            QScrollBar::add-line:vertical {
+                border: none;
+                background: none;
+                height: 0px;
+            }
+            QScrollBar::sub-line:vertical {
+                border: none;
+                background: none;
+                height: 0px;
+            }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
+                background: none;
+            }
+            QScrollBar:horizontal {
+                border: none;
+                background-color: #000000;
+                height: 10px;
+                margin: 0px;
+            }
+            QScrollBar::handle:horizontal {
+                background-color: #FF0000;
+                min-width: 20px;
+                border-radius: 5px;
+            }
+            QScrollBar::add-line:horizontal {
+                border: none;
+                background: none;
+                width: 0px;
+            }
+            QScrollBar::sub-line:horizontal {
+                border: none;
+                background: none;
+                width: 0px;
+            }
+            QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
+                background: none;
             }
         """)
         
@@ -250,18 +316,17 @@ class PresupuestoApp(QMainWindow):
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         main_layout = QVBoxLayout(central_widget)
-        main_layout.setSpacing(8)  # Reduced spacing even more
-        main_layout.setContentsMargins(15, 10, 15, 10)  # Reduced margins further
+        main_layout.setSpacing(8)
+        main_layout.setContentsMargins(15, 10, 15, 10)
         
         # Logo - Made smaller and more compact
         logo_frame = QFrame()
         logo_layout = QVBoxLayout(logo_frame)
-        logo_layout.setContentsMargins(0, 0, 0, 5)  # Minimal margins
+        logo_layout.setContentsMargins(0, 0, 0, 5)
         logo_label = QLabel()
         try:
             pixmap = QPixmap("img/logo_gui.png")
-            scaled_pixmap = pixmap.scaled(100, 50,  # Even smaller logo
-                                        Qt.AspectRatioMode.KeepAspectRatio, 
+            scaled_pixmap = pixmap.scaled(100, 50, Qt.AspectRatioMode.KeepAspectRatio, 
                                         Qt.TransformationMode.SmoothTransformation)
             logo_label.setPixmap(scaled_pixmap)
             logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -274,7 +339,12 @@ class PresupuestoApp(QMainWindow):
         logo_layout.addWidget(logo_label)
         main_layout.addWidget(logo_frame)
 
-        # Main content container
+        # Main content container with scroll area
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        
         content_container = QWidget()
         content_layout = QVBoxLayout(content_container)
         content_layout.setSpacing(10)
@@ -289,8 +359,8 @@ class PresupuestoApp(QMainWindow):
             }
         """)
         presupuesto_layout = QGridLayout()
-        presupuesto_layout.setSpacing(6)  # Reduced spacing
-        presupuesto_layout.setContentsMargins(10, 5, 10, 5)  # Reduced margins
+        presupuesto_layout.setSpacing(6)
+        presupuesto_layout.setContentsMargins(10, 5, 10, 5)
         
         # Create and add fields in a more compact grid
         fields = [
@@ -303,7 +373,7 @@ class PresupuestoApp(QMainWindow):
         
         for row, (label_text, input_field) in enumerate(fields):
             label = QLabel(label_text)
-            label.setMinimumWidth(60)  # Even smaller label width
+            label.setMinimumWidth(60)
             label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             presupuesto_layout.addWidget(label, row, 0)
             presupuesto_layout.addWidget(input_field, row, 1)
@@ -324,7 +394,7 @@ class PresupuestoApp(QMainWindow):
         presupuesto_group.setLayout(presupuesto_layout)
         content_layout.addWidget(presupuesto_group)
 
-        # Items section - Reorganized for better flow
+        # Items section
         items_group = QGroupBox("Items")
         items_group.setStyleSheet("""
             QGroupBox {
@@ -339,128 +409,97 @@ class PresupuestoApp(QMainWindow):
         # Input fields and buttons in a more organized layout
         input_container = QWidget()
         input_layout = QHBoxLayout(input_container)
-        input_layout.setSpacing(8)
+        input_layout.setSpacing(10)
         input_layout.setContentsMargins(0, 0, 0, 0)
         
-        # Left side - Input fields
+        # Left side - Input fields in a grid layout
         fields_container = QWidget()
-        fields_layout = QHBoxLayout(fields_container)
-        fields_layout.setSpacing(8)
+        fields_layout = QGridLayout(fields_container)
+        fields_layout.setSpacing(10)
         fields_layout.setContentsMargins(0, 0, 0, 0)
         
-        # Nombre field
-        nombre_container = QWidget()
-        nombre_layout = QVBoxLayout(nombre_container)
-        nombre_layout.setSpacing(3)
+        # Labels en la primera fila
         nombre_label = QLabel("Nombre:")
-        self.item_nombre = QLineEdit()
-        self.item_nombre.setMinimumHeight(25)  # Altura mínima igual que arriba
-        self.item_nombre.setMinimumWidth(500)
-        self.item_nombre.setStyleSheet("""
-            QLineEdit {
-                padding: 2px 8px;
-                border: 1px solid #FF0000;
-                border-radius: 3px;
-                background-color: #FFFFFF;
-                color: #000000;
-                font-size: 14px;
-            }
-        """)
-        nombre_layout.addWidget(nombre_label)
-        nombre_layout.addWidget(self.item_nombre)
-        fields_layout.addWidget(nombre_container)
+        nombre_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        fields_layout.addWidget(nombre_label, 0, 0)
         
-        # Cantidad field
-        cantidad_container = QWidget()
-        cantidad_layout = QVBoxLayout(cantidad_container)
-        cantidad_layout.setSpacing(3)
         cantidad_label = QLabel("Cantidad:")
-        self.item_cantidad = QLineEdit()
-        self.item_cantidad.setMinimumHeight(25)  # Altura mínima igual que arriba
-        self.item_cantidad.setMinimumWidth(500)
-        self.item_cantidad.setStyleSheet("""
-            QLineEdit {
-                padding: 2px 8px;
-                border: 1px solid #FF0000;
-                border-radius: 3px;
-                background-color: #FFFFFF;
-                color: #000000;
-                font-size: 14px;
-            }
-        """)
-        self.item_cantidad.setValidator(QRegularExpressionValidator(QRegularExpression(r'[1-9][0-9]*')))
-        cantidad_layout.addWidget(cantidad_label)
-        cantidad_layout.addWidget(self.item_cantidad)
-        fields_layout.addWidget(cantidad_container)
+        cantidad_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        fields_layout.addWidget(cantidad_label, 0, 1)
         
-        # Costo field
-        costo_container = QWidget()
-        costo_layout = QVBoxLayout(costo_container)
-        costo_layout.setSpacing(3)
         costo_label = QLabel("Costo Unit.:")
+        costo_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        fields_layout.addWidget(costo_label, 0, 2)
+        
+        # Campos de entrada en la segunda fila
+        self.item_nombre = QLineEdit()
+        self.item_nombre.setMinimumHeight(30)
+        self.item_nombre.setMinimumWidth(300)
+        fields_layout.addWidget(self.item_nombre, 1, 0)
+        
+        self.item_cantidad = QLineEdit()
+        self.item_cantidad.setMinimumHeight(30)
+        self.item_cantidad.setMinimumWidth(100)
+        self.item_cantidad.setValidator(QRegularExpressionValidator(QRegularExpression(r'[1-9][0-9]*')))
+        fields_layout.addWidget(self.item_cantidad, 1, 1)
+        
         self.item_costo = QLineEdit()
-        self.item_costo.setMinimumHeight(25)  # Altura mínima igual que arriba
-        self.item_costo.setMinimumWidth(500)
-        self.item_costo.setStyleSheet("""
-            QLineEdit {
-                padding: 2px 8px;
-                border: 1px solid #FF0000;
-                border-radius: 3px;
-                background-color: #FFFFFF;
-                color: #000000;
-                font-size: 14px;
-            }
-        """)
+        self.item_costo.setMinimumHeight(30)
+        self.item_costo.setMinimumWidth(150)
         self.item_costo.setValidator(QRegularExpressionValidator(QRegularExpression(r'[0-9]*\.?[0-9]+')))
-        costo_layout.addWidget(costo_label)
-        costo_layout.addWidget(self.item_costo)
-        fields_layout.addWidget(costo_container)
+        fields_layout.addWidget(self.item_costo, 1, 2)
+        
+        # Configurar el estiramiento de las columnas
+        fields_layout.setColumnStretch(0, 2)  # Nombre ocupa más espacio
+        fields_layout.setColumnStretch(1, 1)  # Cantidad
+        fields_layout.setColumnStretch(2, 1)  # Costo
         
         input_layout.addWidget(fields_container, stretch=1)
         
         # Right side - Buttons in vertical layout
         buttons_container = QWidget()
         buttons_layout = QVBoxLayout(buttons_container)
-        buttons_layout.setSpacing(4)
+        buttons_layout.setSpacing(5)
         buttons_layout.setContentsMargins(0, 0, 0, 0)
+        buttons_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         
         add_button = QPushButton("Agregar")
-        add_button.setFixedSize(80, 25)
+        add_button.setFixedSize(100, 30)
         add_button.clicked.connect(self.add_item)
         add_button.setStyleSheet("""
             QPushButton {
                 background-color: #28A745;
                 color: white;
                 border-radius: 3px;
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: bold;
             }
             QPushButton:hover { background-color: #218838; }
         """)
         
         delete_button = QPushButton("Eliminar")
-        delete_button.setFixedSize(80, 25)
+        delete_button.setFixedSize(100, 30)
         delete_button.clicked.connect(self.delete_item)
         delete_button.setStyleSheet("""
             QPushButton {
                 background-color: #DC3545;
                 color: white;
                 border-radius: 3px;
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: bold;
             }
             QPushButton:hover { background-color: #C82333; }
         """)
         
         new_button = QPushButton("Nuevo")
-        new_button.setFixedSize(80, 25)
+        new_button.setFixedSize(100, 30)
         new_button.clicked.connect(self.clear_all_data)
         new_button.setStyleSheet("""
             QPushButton {
                 background-color: #007BFF;
                 color: white;
                 border-radius: 3px;
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: bold;
             }
             QPushButton:hover { background-color: #0056B3; }
@@ -476,39 +515,9 @@ class PresupuestoApp(QMainWindow):
         
         # Table with adjusted sizes and styling
         self.items_table = QTableWidget()
-        self.items_table.setColumnCount(5)  # Aumentado de 4 a 5 columnas
+        self.items_table.setMinimumHeight(400)  # Altura mínima para la tabla
+        self.items_table.setColumnCount(5)
         self.items_table.setHorizontalHeaderLabels(["Nombre", "Cantidad", "Costo Unit.", "Total", "Total General"])
-        
-        # Set table style
-        self.items_table.setStyleSheet("""
-            QTableWidget {
-                background-color: #FFFFFF;
-                border: 1px solid #FF0000;
-                gridline-color: #CCCCCC;
-            }
-            QTableWidget::item {
-                padding: 2px;
-                border: none;
-            }
-            QTableWidget::item:selected {
-                background-color: #FFE0E0;
-            }
-            QHeaderView::section {
-                background-color: #FF0000;
-                color: white;
-                padding: 4px;
-                border: none;
-                font-size: 12px;
-                font-weight: bold;
-            }
-            QLineEdit {
-                border: 1px solid #FF0000;
-                background: white;
-                padding: 0px;
-                margin: 0px;
-                selection-background-color: #FFE0E0;
-            }
-        """)
         
         # Configurar las columnas
         header = self.items_table.horizontalHeader()
@@ -519,27 +528,13 @@ class PresupuestoApp(QMainWindow):
         header.setSectionResizeMode(4, header.ResizeMode.Fixed)    # Total General fijo
         
         # Establecer anchos específicos para las columnas
-        self.items_table.setColumnWidth(0, 200)  # Nombre más pequeño
-        self.items_table.setColumnWidth(1, 100)  # Cantidad más grande
-        self.items_table.setColumnWidth(2, 120)  # Costo Unit. más grande
-        self.items_table.setColumnWidth(3, 120)  # Total más grande
-        self.items_table.setColumnWidth(4, 120)  # Total General más grande
-        
-        # Ajustar altura mínima y máxima de la tabla
-        row_height = 25  # Altura de cada fila
-        header_height = 30  # Altura aproximada del encabezado
-        visible_rows = 8  # Número de filas visibles deseadas
-        
-        # Calcular la altura mínima para mostrar el header más las filas visibles
-        min_height = header_height + (row_height * 5)  # Mostrar al menos 5 filas
-        # Calcular la altura máxima para mostrar el header más las filas visibles
-        max_height = header_height + (row_height * visible_rows)
-        
-        self.items_table.setMinimumHeight(min_height)
-        self.items_table.setMaximumHeight(max_height)
+        self.items_table.setColumnWidth(1, 100)  # Cantidad
+        self.items_table.setColumnWidth(2, 120)  # Costo Unit.
+        self.items_table.setColumnWidth(3, 120)  # Total
+        self.items_table.setColumnWidth(4, 120)  # Total General
         
         # Ajustar altura de las filas
-        self.items_table.verticalHeader().setDefaultSectionSize(row_height)  # Altura de cada fila
+        self.items_table.verticalHeader().setDefaultSectionSize(25)
         self.items_table.verticalHeader().setVisible(False)
         
         # Configurar el delegate para edición
@@ -550,12 +545,12 @@ class PresupuestoApp(QMainWindow):
         self.items_table.cellChanged.connect(self.on_cell_changed)
         
         items_layout.addWidget(self.items_table)
-        
-        # Agregar el grupo de items al layout principal
         items_group.setLayout(items_layout)
         content_layout.addWidget(items_group)
         
-        main_layout.addWidget(content_container)
+        # Agregar el contenido al scroll area
+        scroll_area.setWidget(content_container)
+        main_layout.addWidget(scroll_area)
         
         # Generate PDF button at the bottom
         generate_button = QPushButton("Generar PDF")
@@ -717,9 +712,19 @@ class PresupuestoApp(QMainWindow):
                 "Por favor seleccione un item para eliminar"
             )
 
+    def capitalize_words(self, text):
+        """Convierte la primera letra de cada palabra a mayúscula."""
+        return ' '.join(word.capitalize() for word in text.split())
+
+    def capitalize_first_letter(self, text):
+        """Convierte la primera letra del texto a mayúscula."""
+        if not text:
+            return text
+        return text[0].upper() + text[1:].lower()
+
     def add_item(self):
         # Validar que todos los campos estén completos
-        nombre = self.item_nombre.text().strip()
+        nombre = self.capitalize_words(self.item_nombre.text().strip())
         cantidad_text = self.item_cantidad.text().strip()
         costo_text = self.item_costo.text().strip().replace('$', '').replace(',', '')
         
@@ -825,12 +830,17 @@ class PresupuestoApp(QMainWindow):
             
         data = {
             'empresa': "MB Mecánica General",
-            'titulo': self.titulo_input.text(),
-            'cliente': self.cliente_input.text(),
-            'vehiculo': self.vehiculo_input.text(),
-            'patente': self.patente_input.text(),
-            'kilometros': self.kilometros_input.text(),
-            'items': self.items_list
+            'titulo': self.capitalize_first_letter(self.titulo_input.text().strip()),
+            'cliente': self.capitalize_first_letter(self.cliente_input.text().strip()),
+            'vehiculo': self.capitalize_first_letter(self.vehiculo_input.text().strip()),
+            'patente': self.patente_input.text().strip().upper(),
+            'kilometros': self.kilometros_input.text().strip(),
+            'items': [{
+                'nombre': self.capitalize_first_letter(item['nombre']),
+                'cantidad': item['cantidad'],
+                'costo': item['costo'],
+                'total': item['total']
+            } for item in self.items_list]
         }
         
         try:
