@@ -29,7 +29,7 @@ jobs:
         pyinstaller --onefile --windowed --icon=img/logo_gui.ico --name="MB_Mecanica_General" generate_invoice_gui.py
     
     - name: Upload artifact
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: MB_Mecanica_General
         path: dist/MB_Mecanica_General.exe
