@@ -12,12 +12,13 @@ jobs:
     runs-on: windows-latest
     
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     
     - name: Set up Python
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v5
       with:
         python-version: '3.11'
+        cache: 'pip'
     
     - name: Install dependencies
       run: |
@@ -30,21 +31,23 @@ jobs:
         pyinstaller --name="MB Mecanica - Presupuestos" --windowed generate_invoice_gui.py
     
     - name: Upload Windows artifact
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: MB-Mecanica-Presupuestos-Windows
         path: dist/
+        retention-days: 5
 
   build-macos:
     runs-on: macos-latest
     
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     
     - name: Set up Python
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v5
       with:
         python-version: '3.11'
+        cache: 'pip'
     
     - name: Install dependencies
       run: |
@@ -57,7 +60,8 @@ jobs:
         pyinstaller --name="MB Mecanica - Presupuestos" --windowed generate_invoice_gui.py
     
     - name: Upload macOS artifact
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: MB-Mecanica-Presupuestos-macOS
-        path: dist/ 
+        path: dist/
+        retention-days: 5
