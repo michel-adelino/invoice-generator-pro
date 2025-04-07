@@ -324,18 +324,9 @@ class PresupuestoApp(QMainWindow):
         logo_layout = QVBoxLayout(logo_frame)
         logo_layout.setContentsMargins(0, 0, 0, 5)
         logo_label = QLabel()
-        try:
-            pixmap = QPixmap("img/logo_gui.png")
-            scaled_pixmap = pixmap.scaled(100, 50, Qt.AspectRatioMode.KeepAspectRatio, 
-                                        Qt.TransformationMode.SmoothTransformation)
-            logo_label.setPixmap(scaled_pixmap)
-            logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        except Exception as e:
-            print(f"Error cargando el logo: {e}")
-            logo_label.setText("MB Mecánica General")
-            logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            logo_label.setStyleSheet("font-size: 18px; color: #FFFFFF;")
-        
+        logo_label.setText("MB Mecánica General")
+        logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_label.setStyleSheet("font-size: 24px; color: #FFFFFF; font-weight: bold;")
         logo_layout.addWidget(logo_label)
         main_layout.addWidget(logo_frame)
 
@@ -947,13 +938,13 @@ class PresupuestoApp(QMainWindow):
                                    colWidths=[144, 380])
             except:
                 company_info = [
-                    [Paragraph("<para fontSize=14><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
+                    [Paragraph("<para fontSize=18><b>MB MECÁNICA GENERAL</b></para>", styles['Normal'])],
                     [Paragraph("<para fontSize=11>Matias Battagion</para>", styles['Normal'])],
                     [Paragraph("<para fontSize=11>Almirante Brown 838, Tupungato, Mendoza</para>", styles['Normal'])],
                     [Paragraph("<para fontSize=11>+5492622408844</para>", styles['Normal'])]
                 ]
-                header_table = Table([[None, Table(company_info, colWidths=[300])]], 
-                                   colWidths=[144, 380])
+                header_table = Table([Table(company_info, colWidths=[500])], 
+                                   colWidths=[500])
 
             header_table.setStyle(TableStyle([
                 ('ALIGN', (0, 0), (0, 0), 'LEFT'),

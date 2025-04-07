@@ -25,16 +25,9 @@ jobs:
         pip install -r requirements.txt
         pip install pyinstaller
     
-    - name: Create img directory and copy resources
-      run: |
-        mkdir img
-        copy resources\logo.png img\
-        copy resources\logo_gui.png img\
-        copy resources\logo_gui.ico img\
-    
     - name: Build with PyInstaller
       run: |
-        pyinstaller --name="MB Mecanica - Presupuestos" --windowed --icon=img/logo_gui.ico --add-data="img;img" generate_invoice_gui.py
+        pyinstaller --name="MB Mecanica - Presupuestos" --windowed generate_invoice_gui.py
     
     - name: Upload Windows artifact
       uses: actions/upload-artifact@v2
@@ -59,16 +52,9 @@ jobs:
         pip install -r requirements.txt
         pip install pyinstaller
     
-    - name: Create img directory and copy resources
-      run: |
-        mkdir -p img
-        cp resources/logo.png img/
-        cp resources/logo_gui.png img/
-        cp resources/logo_gui.ico img/
-    
     - name: Build with PyInstaller
       run: |
-        pyinstaller --name="MB Mecanica - Presupuestos" --windowed --icon=img/logo_gui.ico --add-data="img:img" generate_invoice_gui.py
+        pyinstaller --name="MB Mecanica - Presupuestos" --windowed generate_invoice_gui.py
     
     - name: Upload macOS artifact
       uses: actions/upload-artifact@v2

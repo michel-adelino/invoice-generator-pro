@@ -33,4 +33,7 @@ dist/
 *.swo
 
 # Logs
-*.log 
+*.log
+
+# Directorio de presupuestos generados
+Presupuestos/ 
