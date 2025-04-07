@@ -154,8 +154,8 @@ class PresupuestoApp(QMainWindow):
         super().__init__()
         self.setWindowTitle("MB Mecánica General - Generador de Presupuestos")
         # Set window icon
-        if os.path.exists("img/logo_gui.ico"):
-            self.setWindowIcon(QIcon("img/logo_gui.ico"))
+        if os.path.exists("img/logo_gui.png"):
+            self.setWindowIcon(QIcon("img/logo_gui.png"))
         
         # Configurar la ventana para que sea redimensionable
         self.setMinimumSize(1024, 768)  # Tamaño mínimo aumentado
@@ -323,10 +323,21 @@ class PresupuestoApp(QMainWindow):
         logo_frame = QFrame()
         logo_layout = QVBoxLayout(logo_frame)
         logo_layout.setContentsMargins(0, 0, 0, 5)
+        
+        # Cargar y mostrar la imagen del logo
         logo_label = QLabel()
-        logo_label.setText("MB Mecánica General")
-        logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo_label.setStyleSheet("font-size: 24px; color: #FFFFFF; font-weight: bold;")
+        if os.path.exists("img/logo_gui.png"):
+            pixmap = QPixmap("img/logo_gui.png")
+            # Redimensionar la imagen para que se ajuste bien
+            pixmap = pixmap.scaled(200, 100, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            logo_label.setPixmap(pixmap)
+            logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        else:
+            # Si no se encuentra la imagen, mostrar texto
+            logo_label.setText("MB Mecánica General")
+            logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            logo_label.setStyleSheet("font-size: 24px; color: #FFFFFF; font-weight: bold;")
+        
         logo_layout.addWidget(logo_label)
         main_layout.addWidget(logo_frame)
 
