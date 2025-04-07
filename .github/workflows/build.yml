@@ -24,9 +24,13 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
     
+    - name: Convert PNG to ICO
+      run: |
+        python -c "from PIL import Image; img = Image.open('img/logo_gui.png'); img.save('img/logo_gui.ico', format='ICO', sizes=[(16,16), (32,32), (48,48), (64,64), (128,128), (256,256)])"
+    
     - name: Build executable
       run: |
-        pyinstaller --onefile --windowed --add-data "${{ github.workspace }}/img/logo_gui.png;img/" --name="MB_Mecanica_General" generate_invoice_gui.py
+        pyinstaller --onefile --windowed --icon=img/logo_gui.ico --add-data "img/logo_gui.ico;img/" --name="MB_Mecanica_General" generate_invoice_gui.py
     
     - name: Upload artifact
       uses: actions/upload-artifact@v4
