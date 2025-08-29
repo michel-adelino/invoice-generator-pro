@@ -5,7 +5,7 @@
 [![ReportLab](https://img.shields.io/badge/ReportLab-4.1.0+-orange.svg)](https://www.reportlab.com/)
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
-> Professional desktop application for generating invoices and budgets for MB Mecánica General. Features an intuitive GUI with automatic calculations, PDF generation, and budget management. **This project is part of my professional portfolio to demonstrate my development skills and practices.**
+> Professional desktop application for generating invoices and budgets for MB Mecánica General. Features an intuitive GUI with automatic calculations, PDF generation, and budget management.
 
 ## 📋 Table of Contents
 
@@ -165,11 +165,3 @@ python generate_invoice_gui.py
 ## 📄 License
 
 This project is proprietary software. All rights reserved. This code is made publicly available solely for portfolio demonstration purposes. See the [LICENSE](LICENSE) file for full terms and restrictions.
-
----
-
-<div align="center">
-  <p>
-    <a href="#-mb-mecánica-general---invoice-generator-pro">Back to top</a>
-  </p>
-</div> 
